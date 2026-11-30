@@ -30,8 +30,12 @@ namespace BossAI.Boss
 
         public float nextAttackTime;
         public float nextDashTime;
+        public float nextWaveTime;
         public float teleportCooldown;
         public float stunDuration = 1.5f;
+
+        public bool hasActiveStorm;
+        public BossStorm activeStorm;
 
         public float distanceToTarget = float.PositiveInfinity;
         public float idleTargetDistance;

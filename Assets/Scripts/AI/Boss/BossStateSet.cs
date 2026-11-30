@@ -13,6 +13,7 @@ namespace BossAI.Boss
         public readonly IFsmState<BossContext> Stunned;
         public readonly IFsmState<BossContext> PhaseTransition;
         public readonly IFsmState<BossContext> PhaseTransitionRecover;
+        public readonly IFsmState<BossContext> Dead;
 
         public BossStateSet()
         {
@@ -25,6 +26,7 @@ namespace BossAI.Boss
             Stunned = new BossStunnedState();
             PhaseTransition = new BossPhaseTransitionState();
             PhaseTransitionRecover = new BossPhaseTransitionRecoverState();
+            Dead = new BossDeadState();
         }
 
         public IFsmState<BossContext> Get(BossStateId id)
@@ -40,6 +42,7 @@ namespace BossAI.Boss
                 case BossStateId.Stunned: return Stunned;
                 case BossStateId.PhaseTransition: return PhaseTransition;
                 case BossStateId.PhaseTransitionRecover: return PhaseTransitionRecover;
+                case BossStateId.Dead: return Dead;
                 default: return null;
             }
         }

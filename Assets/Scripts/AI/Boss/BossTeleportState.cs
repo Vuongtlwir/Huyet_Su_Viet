@@ -20,18 +20,44 @@ namespace BossAI.Boss
             ctx.lastActionWasTeleport = true;
             timer = data.teleportRecover;
 
-            Vector3 direction = ctx.target != null
-                ? ctx.bossTransform.position - ctx.target.position
-                : ctx.bossTransform.forward;
+            Vector3 destination;
 
-            direction.y = 0f;
+            bool approach =
+                ctx.currentPhase != BossPhase.Phase1 &&
+                ctx.target != null &&
+                ctx.distanceToTarget >= data.dMelee;
 
-            if (direction.sqrMagnitude < 0.0001f)
-                direction = ctx.bossTransform.forward;
+            if (approach)
+            {
+                Vector3 toTarget =
+                    ctx.target.position - ctx.bossTransform.position;
 
-            Vector3 destination =
-                ctx.bossTransform.position +
-                direction.normalized * data.teleportDistance;
+                toTarget.y = 0f;
+
+                if (toTarget.sqrMagnitude < 0.0001f)
+                    toTarget = ctx.bossTransform.forward;
+
+                toTarget.Normalize();
+
+                destination =
+                    ctx.target.position -
+                    toTarget * data.teleportApproachDistance;
+            }
+            else
+            {
+                Vector3 direction = ctx.target != null
+                    ? ctx.bossTransform.position - ctx.target.position
+                    : ctx.bossTransform.forward;
+
+                direction.y = 0f;
+
+                if (direction.sqrMagnitude < 0.0001f)
+                    direction = ctx.bossTransform.forward;
+
+                destination =
+                    ctx.bossTransform.position +
+                    direction.normalized * data.teleportDistance;
+            }
 
             NavMeshHit hit;
             // Cần lưu ý vì nếu kh tìm được vị trí thích hợp thì kh dịch chuyển nhưng vẫn cooldown cần lưu ý xử lý sau 

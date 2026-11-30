@@ -11,6 +11,10 @@ namespace BossAI.Boss
 
         public float dMelee = 3f;
         public float dSweep = 6f;
+        public float dPolearm = 2.5f;
+        public float dWaveMin = 6f;
+        public float dWaveMax = 20f;
+        public float dStormGate = 8f;
 
         public float idleReactionDelay = 3f;
         public float idleStrafeAngle = 20f;
@@ -20,6 +24,7 @@ namespace BossAI.Boss
         public float teleportCooldown = 8f;
         public float teleportRecover = 0.35f;
         public float teleportDistance = 5f;
+        public float teleportApproachDistance = 2f;
 
         public float retreatDuration = 0.5f;
         public float retreatDistance = 3f;
@@ -68,5 +73,19 @@ namespace BossAI.Boss
             dashDistance = 4f,
             cooldown = 6f
         };
+
+        public BossSkillData attackSweep;
+
+        public BossSkillData attackWave;
+
+        public BossSkillData attackStorm;
+
+        public int stormVolleys = 5;
+        public int stormBolts = 3;
+        public float stormTelegraph = 1f;
+        public float stormBoltRadius = 1.5f;
+        public float stormDamagePercent = 0.15f;
+        public float stormPredictTime = 1f;
+        public float stormLateralSpread = 2f;
     }
 }

@@ -6,6 +6,7 @@ namespace BossAI.Boss
     [Serializable]
     public class BossSkillData
     {
+        // Parameters default
         public int skillId;
         public string displayName;
         public AnimationClip clip;
@@ -22,5 +23,12 @@ namespace BossAI.Boss
         public float dashDistance = 4f;
 
         public float cooldown;
+        //New variables for phase 2
+        public bool isWave;
+        public bool isSweep;
+        public bool isStorm;
+        public float spawnAtNormalized = 0.7f;
+        public float waveSpeed = 6f;
+        public float waveMaxDistance = 20f; 
     }
 }

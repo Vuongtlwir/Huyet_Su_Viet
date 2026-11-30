@@ -66,7 +66,7 @@ public class PlayerAnimator : MonoBehaviour
         if (state.shortNameHash == ATTACK_STATE)
         {
             attackStateEntered = true;
-            if (state.normalizedTime >= 1f || animator.IsInTransition(0))
+            if (state.normalizedTime >= 1f)
                 EndAttack();
         }
         else if (attackStateEntered || attackTimer >= ATTACK_ENTER_TIMEOUT)

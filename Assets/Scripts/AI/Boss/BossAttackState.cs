@@ -8,6 +8,8 @@ namespace BossAI.Boss
         private readonly SkillManager skillManager = new SkillManager();
 
         private bool comboUsed;
+        private bool waveSpawned;
+        private bool stormSpawned;
         private Vector3 dashDirection;
         private float dashRemaining;
 
@@ -24,6 +26,8 @@ namespace BossAI.Boss
             }
 
             comboUsed = false;
+            waveSpawned = false;
+            stormSpawned = false;
             ctx.lastActionWasTeleport = false;
             ctx.nextAttackTime = ctx.time + ctx.phaseData.attackInterval;
 
@@ -71,6 +75,24 @@ namespace BossAI.Boss
             }
 
             skillManager.Tick(ctx.deltaTime);
+
+            if (skill.isWave &&
+                !waveSpawned &&
+                skillManager.NormalizedTime >= skill.spawnAtNormalized)
+            {
+                waveSpawned = true;
+                ctx.nextWaveTime = ctx.time + skill.cooldown;
+                ctx.controller.SpawnWave(ctx, skill);
+            }
+
+            if (skill.isStorm &&
+                !stormSpawned &&
+                (skillManager.NormalizedTime >= skill.spawnAtNormalized ||
+                 skillManager.IsDone))
+            {
+                stormSpawned = true;
+                ctx.controller.SpawnStorm(ctx, skill);
+            }
 
             if (skill.isDash)
             {

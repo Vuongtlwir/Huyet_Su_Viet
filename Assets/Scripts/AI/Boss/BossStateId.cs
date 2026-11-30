@@ -10,6 +10,7 @@ namespace BossAI.Boss
         Teleport = 5,
         Stunned = 6,
         PhaseTransition = 7,
-        PhaseTransitionRecover = 8
+        PhaseTransitionRecover = 8,
+        Dead = 9
     }
 }

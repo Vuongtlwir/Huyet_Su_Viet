@@ -46,6 +46,17 @@ namespace BossAI.Boss
                 return;
             }
 
+            if (ctx.currentPhase != BossPhase.Phase1 &&
+                ctx.distanceToTarget > data.dWaveMax &&
+                ctx.teleportCooldown <= 0f &&
+                !ctx.lastActionWasTeleport)
+            {
+                ctx.RequestState(
+                    BossStateId.Teleport,
+                    BossTransitionPriority.Normal);
+                return;
+            }
+
             if (ctx.insideMeleeBand)
             {
                 ctx.RequestState(

@@ -29,6 +29,17 @@ namespace BossAI.Boss
                 return;
 
             BossPhaseData data = ctx.phaseData;
+            BossSkillData attack = ctx.currentAttack;
+
+            if (attack != null &&
+                attack.isWave &&
+                ctx.distanceToTarget >= data.dMelee)
+            {
+                ctx.RequestState(
+                    BossStateId.Chase,
+                    BossTransitionPriority.Normal);
+                return;
+            }
 
             if (ctx.distanceToTarget < data.dMelee &&
                 ctx.teleportCooldown <= 0f &&
@@ -40,7 +51,8 @@ namespace BossAI.Boss
                 return;
             }
 
-            if (ctx.distanceToTarget < data.dMelee)
+            if (ctx.distanceToTarget < data.dMelee &&
+                ctx.currentPhase != BossPhase.Enrage)
             {
                 ctx.RequestState(
                     BossStateId.Retreat,

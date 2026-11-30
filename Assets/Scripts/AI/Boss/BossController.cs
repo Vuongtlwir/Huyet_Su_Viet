@@ -13,7 +13,6 @@ namespace BossAI.Boss
         private const float MIN_FACING_SQR = 0.0001f;
 
         private const float SKILL_RANGE_WEIGHT = 3f;
-        private const float SKILL_REPEAT_PENALTY = 10f;
         private const float SKILL_SECOND_LAST_PENALTY = 2f;
         private const float SKILL_THIRD_LAST_PENALTY = 0.75f;
         private const float SKILL_RANDOM_JITTER = 0.35f;
@@ -24,6 +23,7 @@ namespace BossAI.Boss
         [SerializeField] private BossPhaseData phase3Data = null;
         [SerializeField] private float stunDuration = 1.5f;
         [SerializeField] private float turnSpeed = 540f;
+        [SerializeField] private BossSwordWave wavePrefab;
         
 
         private BossContext context;
@@ -103,10 +103,22 @@ namespace BossAI.Boss
 
         private void ApplyGlobalRequests()
         {
+            if (context.isDead)
+                return;
+
+            if (context.currentPhase == BossPhase.Enrage &&
+                context.health != null &&
+                context.health.CurrentHp <= 0f)
+            {
+                context.RequestState(
+                    BossStateId.Dead,
+                    BossTransitionPriority.Dead);
+                return;
+            }
+
             if (context.isStunned ||
                 context.isInvulnerable ||
-                context.isPhaseTransitionRecover ||
-                context.isDead)
+                context.isPhaseTransitionRecover)
                 return;
 
             if (CanPhaseTransition())
@@ -170,6 +182,11 @@ namespace BossAI.Boss
             if (ctx == null || ctx.phaseData == null)
                 return null;
 
+            return SelectBest(ctx);
+        }
+
+        private static BossSkillData SelectBest(BossContext ctx)
+        {
             BossSkillData best = null;
             float bestScore = float.NegativeInfinity;
 
@@ -178,6 +195,9 @@ namespace BossAI.Boss
             EvaluateSkill(ctx, data.attackB, ref best, ref bestScore);
             EvaluateSkill(ctx, data.attackC, ref best, ref bestScore);
             EvaluateSkill(ctx, data.attackDash, ref best, ref bestScore);
+            EvaluateSkill(ctx, data.attackSweep, ref best, ref bestScore);
+            EvaluateSkill(ctx, data.attackWave, ref best, ref bestScore);
+            EvaluateSkill(ctx, data.attackStorm, ref best, ref bestScore);
 
             return best;
         }
@@ -197,15 +217,69 @@ namespace BossAI.Boss
             }
         }
 
-        private static float ScoreSkill(BossContext ctx, BossSkillData skill)
+        private static float ScoreSkill(
+            BossContext ctx,
+            BossSkillData skill)
         {
-            if (skill == null)
+            if (skill == null || skill.skillId <= 0)
                 return float.NegativeInfinity;
 
-            if (skill.isDash)
+            bool enrage = ctx.currentPhase == BossPhase.Enrage;
+
+            if (skill.skillId == ctx.lastUsedSkillId)
+                return float.NegativeInfinity;
+
+            if (skill.isStorm)
             {
-                if (ctx.time < ctx.nextDashTime)
+                if (!enrage)
                     return float.NegativeInfinity;
+
+                if (ctx.hasActiveStorm)
+                    return float.NegativeInfinity;
+
+                if (ctx.time < ctx.nextAttackTime)
+                    return float.NegativeInfinity;
+
+                if (ctx.distanceToTarget <= ctx.phaseData.dStormGate)
+                    return float.NegativeInfinity;
+            }
+            else if (skill.isWave)
+            {
+                if (enrage)
+                {
+                    if (ctx.time < ctx.nextAttackTime)
+                        return float.NegativeInfinity;
+                }
+                else if (ctx.time < ctx.nextWaveTime)
+                {
+                    return float.NegativeInfinity;
+                }
+
+                if (ctx.distanceToTarget < ctx.phaseData.dWaveMin ||
+                    ctx.distanceToTarget > ctx.phaseData.dWaveMax)
+                {
+                    return float.NegativeInfinity;
+                }
+            }
+            else if (skill.isSweep)
+            {
+                if (ctx.time < ctx.nextAttackTime)
+                    return float.NegativeInfinity;
+
+                if (ctx.distanceToTarget > ctx.phaseData.dPolearm)
+                    return float.NegativeInfinity;
+            }
+            else if (skill.isDash)
+            {
+                if (enrage)
+                {
+                    if (ctx.time < ctx.nextAttackTime)
+                        return float.NegativeInfinity;
+                }
+                else if (ctx.time < ctx.nextDashTime)
+                {
+                    return float.NegativeInfinity;
+                }
 
                 if (ctx.distanceToTarget < ctx.phaseData.dMelee ||
                     ctx.distanceToTarget > ctx.phaseData.dSweep)
@@ -224,9 +298,7 @@ namespace BossAI.Boss
 
             float score = DistanceScore(ctx, skill);
 
-            if (skill.skillId == ctx.lastUsedSkillId)
-                score -= SKILL_REPEAT_PENALTY;
-            else if (skill.skillId == ctx.previousSkillId)
+            if (skill.skillId == ctx.previousSkillId)
                 score -= SKILL_SECOND_LAST_PENALTY;
             else if (skill.skillId == ctx.thirdLastSkillId)
                 score -= SKILL_THIRD_LAST_PENALTY;
@@ -241,6 +313,32 @@ namespace BossAI.Boss
         {
             BossPhaseData data = ctx.phaseData;
             float distance = ctx.distanceToTarget;
+
+            if (skill.isStorm)
+            {
+                float gate = data.dStormGate;
+                float span = Mathf.Max(0.01f, data.dWaveMax - gate);
+                float fit = Mathf.Clamp01((distance - gate) / span);
+                return fit * SKILL_RANGE_WEIGHT;
+            }
+
+            if (skill.isWave)
+            {
+                float mid = (data.dWaveMin + data.dWaveMax) * 0.5f;
+                float half = Mathf.Max(
+                    0.01f,
+                    (data.dWaveMax - data.dWaveMin) * 0.5f);
+
+                float fit = 1f - Mathf.Abs(distance - mid) / half;
+                return Mathf.Clamp01(fit) * SKILL_RANGE_WEIGHT;
+            }
+
+            if (skill.isSweep)
+            {
+                float sweepRange = Mathf.Max(0.01f, data.dPolearm);
+                float sweepFit = 1f - Mathf.Clamp01(distance / sweepRange);
+                return sweepFit * SKILL_RANGE_WEIGHT;
+            }
 
             if (skill.isDash)
             {
@@ -279,8 +377,66 @@ namespace BossAI.Boss
 
             context.nextAttackTime = context.time;
             context.nextDashTime = context.time;
+            context.nextWaveTime = context.time;
             context.teleportCooldown = 0f;
             context.lastActionWasTeleport = false;
+        }
+
+        public void SpawnWave(BossContext ctx, BossSkillData skill)
+        {
+            if (wavePrefab == null || ctx == null || skill == null)
+                return;
+
+            Vector3 direction = ctx.target != null
+                ? ctx.target.position - ctx.bossTransform.position
+                : ctx.bossTransform.forward;
+
+            direction.y = 0f;
+
+            if (direction.sqrMagnitude < MIN_FACING_SQR)
+                direction = ctx.bossTransform.forward;
+
+            direction.Normalize();
+
+            BossSwordWave wave = Instantiate(
+                wavePrefab,
+                ctx.bossTransform.position + direction * 0.5f,
+                Quaternion.LookRotation(direction));
+
+            wave.Initialize(
+                direction,
+                skill.waveSpeed,
+                skill.damage,
+                skill.waveMaxDistance);
+        }
+
+        public void SpawnStorm(BossContext ctx, BossSkillData skill)
+        {
+            if (ctx == null || skill == null || ctx.target == null)
+                return;
+
+            if (ctx.hasActiveStorm)
+                return;
+
+            if (ctx.distanceToTarget <= ctx.phaseData.dStormGate)
+                return;
+
+            GameObject stormObject = new GameObject("BossStorm");
+            BossStorm storm = stormObject.AddComponent<BossStorm>();
+
+            storm.Initialize(
+                ctx,
+                ctx.target,
+                ctx.phaseData.stormVolleys,
+                ctx.phaseData.stormBolts,
+                ctx.phaseData.stormTelegraph,
+                ctx.phaseData.stormBoltRadius,
+                ctx.phaseData.stormDamagePercent,
+                ctx.phaseData.stormPredictTime,
+                ctx.phaseData.stormLateralSpread);
+
+            ctx.hasActiveStorm = true;
+            ctx.activeStorm = storm;
         }
 
         public void ApplyStun(float duration = -1f)
