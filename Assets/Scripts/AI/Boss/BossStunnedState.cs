@@ -11,7 +11,7 @@ namespace BossAI.Boss
         public void OnEnter(BossContext ctx)
         {
             ctx.isStunned = true;
-            ctx.agent.isStopped = true;
+            ctx.agent.IsStopped = true;
             timer = ctx.stunDuration;
         }
 

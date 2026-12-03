@@ -1,11 +1,11 @@
 using BossAI.Core;
+using BossAI.Enemy;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.AI;
 
 namespace BossAI.Boss
 {
-    [RequireComponent(typeof(NavMeshAgent))]
     [RequireComponent(typeof(BossHealth))]
     public class BossController : MonoBehaviour
     {
@@ -28,12 +28,23 @@ namespace BossAI.Boss
 
         private BossContext context;
         private Fsm<BossContext> fsm;
+        private EnemyPathAgent pathAgent;
 
         public string CurrentStateName =>
             fsm != null ? fsm.CurrentStateName : "None";
 
         private void Awake()
         {
+            pathAgent = GetComponent<EnemyPathAgent>();
+
+            if (pathAgent == null)
+                pathAgent = gameObject.AddComponent<EnemyPathAgent>();
+
+            NavMeshAgent legacyAgent = GetComponent<NavMeshAgent>();
+
+            if (legacyAgent != null)
+                legacyAgent.enabled = false;
+
             if (phase1Data == null)
                 phase1Data = new BossPhaseData();
 
@@ -61,7 +72,7 @@ namespace BossAI.Boss
                 controller = this,
                 bossTransform = transform,
                 target = target,
-                agent = GetComponent<NavMeshAgent>(),
+                agent = pathAgent,
                 health = GetComponent<BossHealth>(),
                 animator = GetComponent<BossAnimator>(),
                 currentPhase = BossPhase.Phase1,
@@ -76,7 +87,6 @@ namespace BossAI.Boss
             context.fsm = fsm;
 
             fsm.Initialize(states.Get(BossStateId.Idle));
-            context.agent.updateRotation = false;
         }
 
         private void Update()

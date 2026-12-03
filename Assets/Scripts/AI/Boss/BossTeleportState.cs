@@ -1,6 +1,5 @@
 using BossAI.Core;
 using UnityEngine;
-using UnityEngine.AI;
 
 namespace BossAI.Boss
 {
@@ -12,7 +11,7 @@ namespace BossAI.Boss
 
         public void OnEnter(BossContext ctx)
         {
-            ctx.agent.isStopped = true;
+            ctx.agent.IsStopped = true;
 
             BossPhaseData data = ctx.phaseData;
 
@@ -59,15 +58,13 @@ namespace BossAI.Boss
                     direction.normalized * data.teleportDistance;
             }
 
-            NavMeshHit hit;
+            Vector3 walkablePoint;
             // Cần lưu ý vì nếu kh tìm được vị trí thích hợp thì kh dịch chuyển nhưng vẫn cooldown cần lưu ý xử lý sau 
-            if (NavMesh.SamplePosition(
+            if (ctx.agent.TryGetNearestWalkable(
                     destination,
-                    out hit,
-                    2f,
-                    NavMesh.AllAreas))
+                    out walkablePoint))
             {
-                ctx.agent.Warp(hit.position);
+                ctx.agent.Warp(walkablePoint);
             }
         }
 
@@ -87,7 +84,7 @@ namespace BossAI.Boss
 
         public void OnExit(BossContext ctx)
         {
-            ctx.agent.isStopped = false;
+            ctx.agent.IsStopped = false;
         }
     }
 }

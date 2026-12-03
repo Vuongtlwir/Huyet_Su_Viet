@@ -1,6 +1,6 @@
 using BossAI.Core;
+using BossAI.Enemy;
 using UnityEngine;
-using UnityEngine.AI;
 
 namespace BossAI.Boss
 {
@@ -9,7 +9,7 @@ namespace BossAI.Boss
         public BossController controller;
         public Transform bossTransform;
         public Transform target;
-        public NavMeshAgent agent;
+        public EnemyPathAgent agent;
         public BossHealth health;
         public BossAnimator animator;
 

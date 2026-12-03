@@ -15,8 +15,8 @@ namespace BossAI.Boss
 
         public void OnEnter(BossContext ctx)
         {
-            ctx.agent.isStopped = false;
-            ctx.agent.stoppingDistance = STRAFE_STOP_DISTANCE;
+            ctx.agent.IsStopped = false;
+            ctx.agent.StoppingDistance = STRAFE_STOP_DISTANCE;
 
             strafeSide = -strafeSide;
             strafeTimer = Mathf.Max(
@@ -28,7 +28,7 @@ namespace BossAI.Boss
         {
             if (ctx.target == null || ctx.phaseData == null)
             {
-                ctx.agent.isStopped = true;
+                ctx.agent.IsStopped = true;
                 return;
             }
 
@@ -95,7 +95,7 @@ namespace BossAI.Boss
 
         public void OnExit(BossContext ctx)
         {
-            ctx.agent.isStopped = true;
+            ctx.agent.IsStopped = true;
         }
     }
 }

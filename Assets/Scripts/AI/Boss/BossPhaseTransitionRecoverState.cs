@@ -12,7 +12,7 @@ namespace BossAI.Boss
         {
             ctx.isPhaseTransitionRecover = true;
             ctx.isInvulnerable = false;
-            ctx.agent.isStopped = true;
+            ctx.agent.IsStopped = true;
             timer = ctx.phaseData.phaseTransitionRecoverDuration;
         }
 

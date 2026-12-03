@@ -1,6 +1,5 @@
 using BossAI.Core;
 using UnityEngine;
-using UnityEngine.AI;
 
 namespace BossAI.Boss
 {
@@ -9,11 +8,8 @@ namespace BossAI.Boss
         private const float MIN_IDLE_DISTANCE_FLOOR = 0.5f;
         private const float DISTANCE_TOLERANCE = 0.35f;
         private const float MIN_DIRECTION_SQR = 0.0001f;
-        private const float NAVMESH_SAMPLE_RADIUS = 2f;
         private const float REPATH_DISTANCE = 0.5f;
         private const float PATH_RETRY_INTERVAL = 0.5f;
-
-        private readonly NavMeshPath navPath = new NavMeshPath();
 
         private bool hasDestination;
         private Vector3 lastDesiredPosition;
@@ -34,11 +30,9 @@ namespace BossAI.Boss
 
             if (ctx.agent != null)
             {
-                if (ctx.agent.hasPath)
-                    ctx.agent.ResetPath();
-
-                ctx.agent.stoppingDistance = 0f;
-                ctx.agent.isStopped = false;
+                ctx.agent.ResetPath();
+                ctx.agent.StoppingDistance = 0f;
+                ctx.agent.IsStopped = false;
             }
 
             RecordIdleDistance(ctx);
@@ -201,31 +195,12 @@ namespace BossAI.Boss
             if (ctx.time < nextPathRetryTime)
                 return;
 
-            NavMeshHit hit;
-
-            if (!NavMesh.SamplePosition(
-                    desiredPosition,
-                    out hit,
-                    NAVMESH_SAMPLE_RADIUS,
-                    NavMesh.AllAreas))
+            if (!ctx.agent.TrySetDestination(desiredPosition))
             {
                 StopIdleMovement(ctx);
                 nextPathRetryTime = ctx.time + PATH_RETRY_INTERVAL;
                 return;
             }
-
-            if (!ctx.agent.CalculatePath(hit.position, navPath) ||
-                navPath.status != NavMeshPathStatus.PathComplete)
-            {
-                StopIdleMovement(ctx);
-                nextPathRetryTime = ctx.time + PATH_RETRY_INTERVAL;
-                return;
-            }
-
-            if (ctx.agent.isStopped)
-                ctx.agent.isStopped = false;
-
-            ctx.agent.SetDestination(hit.position);
 
             lastDesiredPosition = desiredPosition;
             hasDestination = true;
@@ -270,11 +245,7 @@ namespace BossAI.Boss
 
         private static bool NeedsNewPath(BossContext ctx)
         {
-            if (ctx.agent.pathPending)
-                return false;
-
-            return !ctx.agent.hasPath ||
-                   ctx.agent.pathStatus != NavMeshPathStatus.PathComplete;
+            return !ctx.agent.HasPath;
         }
 
         private void StopIdleMovement(BossContext ctx)
@@ -284,10 +255,8 @@ namespace BossAI.Boss
             if (ctx.agent == null)
                 return;
 
-            if (ctx.agent.hasPath)
-                ctx.agent.ResetPath();
-
-            ctx.agent.isStopped = true;
+            ctx.agent.ResetPath();
+            ctx.agent.IsStopped = true;
         }
 
         private static bool IsUsableDistance(float distance)

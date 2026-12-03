@@ -13,7 +13,7 @@ namespace BossAI.Boss
             ctx.currentAttack = null;
 
             if (ctx.agent != null)
-                ctx.agent.isStopped = true;
+                ctx.agent.IsStopped = true;
 
             if (ctx.activeStorm != null)
             {

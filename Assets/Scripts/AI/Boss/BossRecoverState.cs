@@ -10,7 +10,7 @@ namespace BossAI.Boss
 
         public void OnEnter(BossContext ctx)
         {
-            ctx.agent.isStopped = true;
+            ctx.agent.IsStopped = true;
 
             BossSkillData attack = ctx.currentAttack;
 

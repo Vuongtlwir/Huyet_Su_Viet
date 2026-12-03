@@ -13,7 +13,7 @@ namespace BossAI.Boss
         public void OnEnter(BossContext ctx)
         {
             ctx.isInvulnerable = true;
-            ctx.agent.isStopped = true;
+            ctx.agent.IsStopped = true;
             ctx.currentAttack = null;
 
             BossPhaseData data = ctx.phaseData;

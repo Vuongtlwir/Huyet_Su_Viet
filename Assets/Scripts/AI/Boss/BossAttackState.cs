@@ -51,11 +51,11 @@ namespace BossAI.Boss
                 dashRemaining = skill.dashDistance;
 
                 ctx.agent.ResetPath();
-                ctx.agent.isStopped = false;
+                ctx.agent.IsStopped = false;
             }
             else
             {
-                ctx.agent.isStopped = true;
+                ctx.agent.IsStopped = true;
             }
 
             skillManager.Begin(skill);
@@ -137,7 +137,7 @@ namespace BossAI.Boss
         public void OnExit(BossContext ctx)
         {
             skillManager.Cancel();
-            ctx.agent.isStopped = true;
+            ctx.agent.IsStopped = true;
         }
 
         private static void PlaySkillClip(BossContext ctx, BossSkillData skill)

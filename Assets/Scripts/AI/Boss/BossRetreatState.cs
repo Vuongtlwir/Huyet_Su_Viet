@@ -1,6 +1,5 @@
 using BossAI.Core;
 using UnityEngine;
-using UnityEngine.AI;
 
 namespace BossAI.Boss
 {
@@ -12,7 +11,7 @@ namespace BossAI.Boss
 
         public void OnEnter(BossContext ctx)
         {
-            ctx.agent.isStopped = false;
+            ctx.agent.IsStopped = false;
 
             BossPhaseData data = ctx.phaseData;
             timer = data.retreatDuration;
@@ -30,16 +29,7 @@ namespace BossAI.Boss
                 ctx.bossTransform.position +
                 direction.normalized * data.retreatDistance;
 
-            NavMeshHit hit;
-
-            if (NavMesh.SamplePosition(
-                    destination,
-                    out hit,
-                    2f,
-                    NavMesh.AllAreas))
-            {
-                ctx.agent.SetDestination(hit.position);
-            }
+            ctx.agent.TrySetDestination(destination);
         }
 
         public void Tick(BossContext ctx)
@@ -56,7 +46,7 @@ namespace BossAI.Boss
 
         public void OnExit(BossContext ctx)
         {
-            ctx.agent.isStopped = true;
+            ctx.agent.IsStopped = true;
         }
     }
 }

@@ -1,5 +1,5 @@
+using BossAI.Enemy;
 using UnityEngine;
-using UnityEngine.AI;
 using UnityEngine.Animations;
 using UnityEngine.Playables;
 
@@ -25,7 +25,7 @@ namespace BossAI.Boss
         private AnimationMixerPlayable mixer;
         private AnimationClipPlayable loopPlayable;
         private AnimationClipPlayable actionPlayable;
-        private NavMeshAgent agent;
+        private EnemyPathAgent agent;
 
         private AnimationClip currentLoopClip;
         private AnimationClip currentActionClip;
@@ -39,8 +39,6 @@ namespace BossAI.Boss
         {
             if (animator == null)
                 animator = GetComponent<Animator>();
-
-            agent = GetComponent<NavMeshAgent>();
 
             if (animator == null)
             {
@@ -66,6 +64,7 @@ namespace BossAI.Boss
 
         private void Start()
         {
+            agent = GetComponent<EnemyPathAgent>();
             SetLoopClip(idleClip);
         }
 
@@ -114,7 +113,7 @@ namespace BossAI.Boss
         private void UpdateLoopClip()
         {
             bool moving = agent != null &&
-                          agent.velocity.sqrMagnitude > MOVE_SPEED_SQR;
+                          agent.Velocity.sqrMagnitude > MOVE_SPEED_SQR;
 
             SetLoopClip(moving && moveClip != null ? moveClip : idleClip);
         }
