@@ -259,7 +259,7 @@ namespace BossAI.Enemy
                 return false;
             }
 
-            PathSmoother.Smooth(grid, rawPath, smoothPath);
+            PathSmoother.Smooth(grid, rawPath, smoothPath, agentRadius);
 
             waypoints.Clear();
 
@@ -282,16 +282,14 @@ namespace BossAI.Enemy
             waypointIndex = 0;
             pathActive = waypoints.Count > 0;
 
-            if (pathActive && waypoints.Count > 1)
+            if (pathActive)
             {
-                Vector3 offset = waypoints[0] - transform.position;
-                offset.y = 0f;
-
-                if (offset.sqrMagnitude <=
-                    waypointTolerance * waypointTolerance)
-                {
-                    waypointIndex = 1;
-                }
+                waypoints[0] = waypoints.Count > 1
+                    ? transform.position
+                    : new Vector3(
+                        destination.x,
+                        transform.position.y,
+                        destination.z);
             }
 
             return pathActive;

@@ -12,6 +12,15 @@ namespace BossAI.Navigation
             List<GridPos> path,
             List<GridPos> outPath)
         {
+            Smooth(grid, path, outPath, 0f);
+        }
+
+        public static void Smooth(
+            NavGrid grid,
+            List<GridPos> path,
+            List<GridPos> outPath,
+            float clearance)
+        {
             if (outPath == null)
                 throw new ArgumentNullException(nameof(outPath));
 
@@ -34,8 +43,14 @@ namespace BossAI.Navigation
 
                 for (; j > i + 1; j--)
                 {
-                    if (HasLineOfSight(grid, path[i], path[j]))
+                    if (HasLineOfSight(
+                        grid,
+                        path[i],
+                        path[j],
+                        clearance))
+                    {
                         break;
+                    }
                 }
 
                 outPath.Add(path[i]);
@@ -49,6 +64,15 @@ namespace BossAI.Navigation
             NavGrid grid,
             GridPos from,
             GridPos to)
+        {
+            return HasLineOfSight(grid, from, to, 0f);
+        }
+
+        public static bool HasLineOfSight(
+            NavGrid grid,
+            GridPos from,
+            GridPos to,
+            float clearance)
         {
             if (grid == null)
                 return false;
@@ -77,6 +101,8 @@ namespace BossAI.Navigation
             if (steps < 1)
                 steps = 1;
 
+            float offset = ClearanceOffset(grid, clearance);
+
             for (int i = 0; i <= steps; i++)
             {
                 float t = (float)i / steps;
@@ -86,9 +112,35 @@ namespace BossAI.Navigation
 
                 if (!grid.IsWalkable(cell))
                     return false;
+
+                if (offset <= 0f)
+                    continue;
+
+                if (!grid.IsWalkable(grid.WorldToCell(x + offset, z)) ||
+                    !grid.IsWalkable(grid.WorldToCell(x - offset, z)) ||
+                    !grid.IsWalkable(grid.WorldToCell(x, z + offset)) ||
+                    !grid.IsWalkable(grid.WorldToCell(x, z - offset)))
+                {
+                    return false;
+                }
             }
 
             return true;
+        }
+
+        private static float ClearanceOffset(
+            NavGrid grid,
+            float clearance)
+        {
+            if (clearance <= 0f)
+                return 0f;
+
+            float halfCell = grid.CellSize * 0.5f;
+
+            if (clearance >= halfCell)
+                clearance = halfCell - 0.001f;
+
+            return clearance > 0f ? clearance : 0f;
         }
     }
 }
