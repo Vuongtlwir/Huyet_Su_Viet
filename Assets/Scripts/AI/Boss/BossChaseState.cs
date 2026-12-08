@@ -10,6 +10,7 @@ namespace BossAI.Boss
         private const float SEARCH_ARRIVE_DISTANCE = 0.7f;
         private const float SCAN_SPEED_DEG = 60f;
         private const float SCAN_HALF_DEG = 70f;
+        private const float SCAN_PAUSE_SEC = 0.7f;
 
         private float strafeTimer;
         private int strafeSide = 1;
@@ -19,6 +20,7 @@ namespace BossAI.Boss
         private Vector3 scanBaseForward;
         private float scanAngle;
         private float scanDir = 1f;
+        private float scanPauseTimer;
 
         public string StateName => "Chase";
 
@@ -157,19 +159,29 @@ namespace BossAI.Boss
                 scanBaseForward.Normalize();
                 scanAngle = 0f;
                 scanDir = 1f;
+                scanPauseTimer = SCAN_PAUSE_SEC;
             }
 
-            scanAngle += SCAN_SPEED_DEG * ctx.deltaTime * scanDir;
-
-            if (scanAngle >= SCAN_HALF_DEG)
+            if (scanPauseTimer > 0f)
             {
-                scanAngle = SCAN_HALF_DEG;
-                scanDir = -1f;
+                scanPauseTimer -= ctx.deltaTime;
             }
-            else if (scanAngle <= -SCAN_HALF_DEG)
+            else
             {
-                scanAngle = -SCAN_HALF_DEG;
-                scanDir = 1f;
+                scanAngle += SCAN_SPEED_DEG * ctx.deltaTime * scanDir;
+
+                if (scanAngle >= SCAN_HALF_DEG)
+                {
+                    scanAngle = SCAN_HALF_DEG;
+                    scanDir = -1f;
+                    scanPauseTimer = SCAN_PAUSE_SEC;
+                }
+                else if (scanAngle <= -SCAN_HALF_DEG)
+                {
+                    scanAngle = -SCAN_HALF_DEG;
+                    scanDir = 1f;
+                    scanPauseTimer = SCAN_PAUSE_SEC;
+                }
             }
 
             Vector3 look = Quaternion.Euler(0f, scanAngle, 0f) * scanBaseForward;
@@ -180,6 +192,7 @@ namespace BossAI.Boss
         {
             searching = false;
             arrivedToScan = false;
+            scanPauseTimer = 0f;
             ctx.agent.IsStopped = true;
         }
     }
