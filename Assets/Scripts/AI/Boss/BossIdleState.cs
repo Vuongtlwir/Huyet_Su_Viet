@@ -49,6 +49,21 @@ namespace BossAI.Boss
             if (ctx.bossTransform == null || ctx.agent == null)
                 return;
 
+            if (!ctx.hasAggro)
+            {
+                ctx.controller.FaceTarget();
+                StopIdleMovement(ctx);
+                return;
+            }
+
+            if (!ctx.seesTarget)
+            {
+                ctx.RequestState(
+                    BossStateId.Chase,
+                    BossTransitionPriority.Normal);
+                return;
+            }
+
             ctx.controller.FaceTarget();
 
             if (!IsUsableDistance(ctx.idleTargetDistance))

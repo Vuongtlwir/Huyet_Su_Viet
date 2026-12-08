@@ -24,11 +24,14 @@ namespace BossAI.Boss
         [SerializeField] private float stunDuration = 1.5f;
         [SerializeField] private float turnSpeed = 540f;
         [SerializeField] private BossSwordWave wavePrefab;
-        
+        [SerializeField] private EnemyPerception perception;
+        [SerializeField] private float detectConfirmTime = 0.5f;
+
 
         private BossContext context;
         private Fsm<BossContext> fsm;
         private EnemyPathAgent pathAgent;
+        private float seenTimer;
 
         public string CurrentStateName =>
             fsm != null ? fsm.CurrentStateName : "None";
@@ -39,6 +42,9 @@ namespace BossAI.Boss
 
             if (pathAgent == null)
                 pathAgent = gameObject.AddComponent<EnemyPathAgent>();
+
+            if (perception == null)
+                perception = GetComponent<EnemyPerception>();
 
             NavMeshAgent legacyAgent = GetComponent<NavMeshAgent>();
 
@@ -73,6 +79,7 @@ namespace BossAI.Boss
                 bossTransform = transform,
                 target = target,
                 agent = pathAgent,
+                perception = perception,
                 health = GetComponent<BossHealth>(),
                 animator = GetComponent<BossAnimator>(),
                 currentPhase = BossPhase.Phase1,
@@ -101,6 +108,7 @@ namespace BossAI.Boss
                 ? Vector3.Distance(transform.position, target.position)
                 : float.PositiveInfinity;
 
+            UpdatePerception();
             UpdateMeleeBand();
 
             context.teleportCooldown = Mathf.Max(
@@ -148,6 +156,31 @@ namespace BossAI.Boss
 
             return threshold > 0f &&
                    context.health.NormalizedHp <= threshold;
+        }
+
+        private void UpdatePerception()
+        {
+            if (context == null || target == null)
+                return;
+
+            bool sees = perception != null && perception.CanSee(target);
+            context.seesTarget = sees;
+
+            if (!sees)
+            {
+                seenTimer = 0f;
+                return;
+            }
+
+            context.lastKnownTargetPosition = target.position;
+
+            if (context.hasAggro)
+                return;
+
+            seenTimer += Time.deltaTime;
+
+            if (seenTimer >= detectConfirmTime)
+                context.hasAggro = true;
         }
 
         private void UpdateMeleeBand()

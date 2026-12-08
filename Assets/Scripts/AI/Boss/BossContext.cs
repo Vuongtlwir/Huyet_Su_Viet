@@ -10,6 +10,22 @@ namespace BossAI.Boss
         public Transform bossTransform;
         public Transform target;
         public EnemyPathAgent agent;
+        public EnemyPerception perception;
+
+        public bool seesTarget;
+        public bool hasAggro;
+        public Vector3 lastKnownTargetPosition;
+
+        public Vector3 PerceivedTargetPosition
+        {
+            get
+            {
+                if (target == null)
+                    return lastKnownTargetPosition;
+
+                return seesTarget ? target.position : lastKnownTargetPosition;
+            }
+        }
         public BossHealth health;
         public BossAnimator animator;
 

@@ -2109,6 +2109,8 @@ MonoBehaviour:
   stunDuration: 1.5
   turnSpeed: 540
   wavePrefab: {fileID: 3074993710089328186, guid: 48f4e3fe4f08a60439ea0d33161ecfd3, type: 3}
+  perception: {fileID: 0}
+  detectConfirmTime: 0.5
 --- !u!114 &841615560
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2184,6 +2186,28 @@ MonoBehaviour:
   animator: {fileID: 0}
   idleClip: {fileID: 8324860437086164814, guid: 0cc06d3bd3c81ee4a93b47613c2b6005, type: 3}
   moveClip: {fileID: -8815886378510225334, guid: 0cc06d3bd3c81ee4a93b47613c2b6005, type: 3}
+--- !u!114 &841615565
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 841615557}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c943e43d68267ba47b492286e7fbe4a1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossAI.Enemy.EnemyPerception
+  obstacleMask:
+    serializedVersion: 2
+    m_Bits: 256
+  target: {fileID: 44535797}
+  eyeHeight: 1.6
+  targetHeight: 1
+  viewRange: 20
+  fovDegrees: 90
+  lineColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+  seenColor: {r: 0, g: 1, b: 0, a: 1}
 --- !u!1 &963702826
 GameObject:
   m_ObjectHideFlags: 0
@@ -3179,7 +3203,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3987ea99aec71e44bb8b05b43bf13ca7, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 15.39
+      value: 8.77
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3987ea99aec71e44bb8b05b43bf13ca7, type: 3}
       propertyPath: m_LocalPosition.y
@@ -3187,7 +3211,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3987ea99aec71e44bb8b05b43bf13ca7, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0
+      value: 18.61
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3987ea99aec71e44bb8b05b43bf13ca7, type: 3}
       propertyPath: m_LocalRotation.w
@@ -3427,6 +3451,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 3987ea99aec71e44bb8b05b43bf13ca7, type: 3}
       insertIndex: -1
       addedObject: {fileID: 841615564}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 3987ea99aec71e44bb8b05b43bf13ca7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 841615565}
   m_SourcePrefab: {fileID: 100100000, guid: 3987ea99aec71e44bb8b05b43bf13ca7, type: 3}
 --- !u!1 &1456729997
 GameObject:

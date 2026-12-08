@@ -7,9 +7,18 @@ namespace BossAI.Boss
     {
         private const float MIN_DIRECTION_SQR = 0.0001f;
         private const float STRAFE_STOP_DISTANCE = 0.5f;
+        private const float SEARCH_ARRIVE_DISTANCE = 0.7f;
+        private const float SCAN_SPEED_DEG = 60f;
+        private const float SCAN_HALF_DEG = 70f;
 
         private float strafeTimer;
         private int strafeSide = 1;
+
+        private bool searching;
+        private bool arrivedToScan;
+        private Vector3 scanBaseForward;
+        private float scanAngle;
+        private float scanDir = 1f;
 
         public string StateName => "Chase";
 
@@ -17,6 +26,9 @@ namespace BossAI.Boss
         {
             ctx.agent.IsStopped = false;
             ctx.agent.StoppingDistance = STRAFE_STOP_DISTANCE;
+
+            searching = false;
+            arrivedToScan = false;
 
             strafeSide = -strafeSide;
             strafeTimer = Mathf.Max(
@@ -32,10 +44,23 @@ namespace BossAI.Boss
                 return;
             }
 
-            ctx.controller.FaceTarget();
+            if (!ctx.seesTarget)
+            {
+                TickSearch(ctx);
+                return;
+            }
+
+            searching = false;
+
+            Vector3 perceived = ctx.PerceivedTargetPosition;
+
+            ctx.controller.FaceDirection(
+                perceived - ctx.bossTransform.position);
 
             BossPhaseData data = ctx.phaseData;
-            BossSkillData skill = ctx.controller.SelectAttack(ctx);
+            BossSkillData skill = ctx.seesTarget
+                ? ctx.controller.SelectAttack(ctx)
+                : null;
 
             if (skill != null)
             {
@@ -46,7 +71,8 @@ namespace BossAI.Boss
                 return;
             }
 
-            if (ctx.currentPhase != BossPhase.Phase1 &&
+            if (ctx.seesTarget &&
+                ctx.currentPhase != BossPhase.Phase1 &&
                 ctx.distanceToTarget > data.dWaveMax &&
                 ctx.teleportCooldown <= 0f &&
                 !ctx.lastActionWasTeleport)
@@ -57,7 +83,7 @@ namespace BossAI.Boss
                 return;
             }
 
-            if (ctx.insideMeleeBand)
+            if (ctx.seesTarget && ctx.insideMeleeBand)
             {
                 ctx.RequestState(
                     BossStateId.Idle,
@@ -76,10 +102,10 @@ namespace BossAI.Boss
             }
 
             Vector3 toTarget =
-                ctx.target.position - ctx.bossTransform.position;
+                perceived - ctx.bossTransform.position;
             toTarget.y = 0f;
 
-            Vector3 aim = ctx.target.position;
+            Vector3 aim = perceived;
 
             if (toTarget.sqrMagnitude > MIN_DIRECTION_SQR)
             {
@@ -93,8 +119,67 @@ namespace BossAI.Boss
             ctx.agent.SetDestination(aim);
         }
 
+        private void TickSearch(BossContext ctx)
+        {
+            Vector3 bossPosition = ctx.bossTransform.position;
+            Vector3 anchor = ctx.lastKnownTargetPosition;
+            anchor.y = bossPosition.y;
+
+            if (!searching)
+            {
+                searching = true;
+                arrivedToScan = false;
+                ctx.agent.IsStopped = false;
+                ctx.agent.SetDestination(anchor);
+                return;
+            }
+
+            if (!arrivedToScan)
+            {
+                Vector3 flat = anchor - bossPosition;
+                flat.y = 0f;
+
+                if (flat.magnitude > SEARCH_ARRIVE_DISTANCE)
+                {
+                    ctx.agent.SetDestination(anchor);
+                    return;
+                }
+
+                arrivedToScan = true;
+                ctx.agent.IsStopped = true;
+
+                scanBaseForward = ctx.bossTransform.forward;
+                scanBaseForward.y = 0f;
+
+                if (scanBaseForward.sqrMagnitude < MIN_DIRECTION_SQR)
+                    scanBaseForward = Vector3.forward;
+
+                scanBaseForward.Normalize();
+                scanAngle = 0f;
+                scanDir = 1f;
+            }
+
+            scanAngle += SCAN_SPEED_DEG * ctx.deltaTime * scanDir;
+
+            if (scanAngle >= SCAN_HALF_DEG)
+            {
+                scanAngle = SCAN_HALF_DEG;
+                scanDir = -1f;
+            }
+            else if (scanAngle <= -SCAN_HALF_DEG)
+            {
+                scanAngle = -SCAN_HALF_DEG;
+                scanDir = 1f;
+            }
+
+            Vector3 look = Quaternion.Euler(0f, scanAngle, 0f) * scanBaseForward;
+            ctx.controller.FaceDirection(look);
+        }
+
         public void OnExit(BossContext ctx)
         {
+            searching = false;
+            arrivedToScan = false;
             ctx.agent.IsStopped = true;
         }
     }
