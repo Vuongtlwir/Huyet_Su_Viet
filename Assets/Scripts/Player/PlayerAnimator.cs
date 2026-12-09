@@ -6,6 +6,7 @@ public class PlayerAnimator : MonoBehaviour
     private static readonly int IS_MOVING = Animator.StringToHash("IsMoving");
     private static readonly int IS_SPRINTING = Animator.StringToHash("IsSprinting");
     private static readonly int ATTACK = Animator.StringToHash("Attack");
+    private static readonly int DEATH = Animator.StringToHash("Death");
     private static readonly int ATTACK_STATE = Animator.StringToHash("Armature|Sword_Attack");
     private const float MOVE_EPSILON_SQR = 0.01f;
     private const float ATTACK_ENTER_TIMEOUT = 0.5f;
@@ -14,16 +15,20 @@ public class PlayerAnimator : MonoBehaviour
 
     private CharacterController cc;
     private PlayerController playerController;
+    private PlayerCombat playerCombat;
     private bool isAttacking;
     private bool attackStateEntered;
     private float attackTimer;
+    private bool isDead;
 
     public bool IsAttacking => isAttacking;
+    public bool IsDead => isDead;
 
     void Awake()
     {
         cc = GetComponent<CharacterController>();
         playerController = GetComponent<PlayerController>();
+        playerCombat = GetComponent<PlayerCombat>();
 
         if (animator == null) animator = FindAnimatorWithController();
 
@@ -40,6 +45,13 @@ public class PlayerAnimator : MonoBehaviour
     void Update()
     {
         if (animator == null) return;
+
+        if (isDead)
+        {
+            animator.SetBool(IS_MOVING, false);
+            animator.SetBool(IS_SPRINTING, false);
+            return;
+        }
 
         UpdateAttackState();
 
@@ -84,11 +96,30 @@ public class PlayerAnimator : MonoBehaviour
 
     void OnAttack(InputValue value)
     {
-        if (animator == null || !value.isPressed || isAttacking) return;
+        if (animator == null || !value.isPressed || isAttacking || isDead) return;
         isAttacking = true;
         attackStateEntered = false;
         attackTimer = 0f;
         animator.SetTrigger(ATTACK);
+
+        if (playerCombat != null)
+            playerCombat.TryAttack();
+    }
+
+    public void PlayDeath()
+    {
+        if (isDead)
+            return;
+
+        isDead = true;
+        isAttacking = false;
+
+        if (animator == null)
+            return;
+
+        animator.SetBool(IS_MOVING, false);
+        animator.SetBool(IS_SPRINTING, false);
+        animator.SetTrigger(DEATH);
     }
 
     public void OnAttackHit()

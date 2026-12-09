@@ -9,4 +9,5 @@ public static class LayerConfig
 
     public static readonly int WallMask   = 1 << Wall;
     public static readonly int GroundMask = 1 << Ground;
+    public static readonly int EnemyMask  = 1 << Enemy;
 }

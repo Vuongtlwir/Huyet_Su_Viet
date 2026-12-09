@@ -7,7 +7,7 @@ using UnityEngine.AI;
 namespace BossAI.Boss
 {
     [RequireComponent(typeof(BossHealth))]
-    public class BossController : MonoBehaviour
+    public class BossController : MonoBehaviour, IDamageable
     {
         private const float DISTANCE_BAND_HYSTERESIS = 0.4f;
         private const float MIN_FACING_SQR = 0.0001f;
@@ -506,6 +506,17 @@ namespace BossAI.Boss
                 return;
 
             context.health.TakeDamage(amount, context.currentPhase);
+        }
+
+        public void StopForGameOver()
+        {
+            if (pathAgent != null)
+                pathAgent.IsStopped = true;
+
+            if (context != null && context.animator != null)
+                context.animator.StopAction();
+
+            enabled = false;
         }
 
         [ContextMenu("Test Damage 100")]

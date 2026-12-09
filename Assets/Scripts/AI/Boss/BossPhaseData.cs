@@ -9,7 +9,7 @@ namespace BossAI.Boss
 
         public float attackInterval = 1.1f;
 
-        public float dMelee = 3f;
+        public float dMelee = 1f;
         public float dSweep = 6f;
         public float dPolearm = 2.5f;
         public float dWaveMin = 6f;

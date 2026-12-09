@@ -4,15 +4,17 @@ using UnityEngine.InputSystem;
 
 public class PlayerController : MonoBehaviour
 {
-    [SerializeField] private float speed = 1.2f;
-    [SerializeField] private float sprintSpeed = 2.4f;
-    [SerializeField] private float maxStamina = 100f;
-    [SerializeField] private float staminaDrainPerSecond = 20f;
-    [SerializeField] private float staminaRegenPerSecond = 15f;
-    [SerializeField] private float turnSpeed = 10f;
-    [SerializeField] private float gravity = -9.81f;
     [SerializeField] private Transform cam;
     [SerializeField] private PlayerAnimator playerAnimator;
+    [SerializeField] private PlayerHealth playerHealth;
+
+    private float speed;
+    private float sprintSpeed;
+    private float maxStamina;
+    private float staminaDrainPerSecond;
+    private float staminaRegenPerSecond;
+    private float turnSpeed;
+    private float gravity;
 
     private CharacterController cc;
     private float movementX;
@@ -24,6 +26,21 @@ public class PlayerController : MonoBehaviour
     {
         cc = GetComponent<CharacterController>();
         if (playerAnimator == null) playerAnimator = GetComponent<PlayerAnimator>();
+        if (playerHealth == null) playerHealth = GetComponent<PlayerHealth>();
+
+        CharacterClass cls = playerHealth != null
+            ? playerHealth.Class
+            : CharacterClass.Melee;
+
+        ClassStats stats = CharacterClassTable.Get(cls);
+
+        speed = stats.MoveSpeed;
+        sprintSpeed = stats.SprintSpeed;
+        maxStamina = BalanceConfig.Player.MaxStamina;
+        staminaDrainPerSecond = BalanceConfig.Player.StaminaDrainPerSecond;
+        staminaRegenPerSecond = BalanceConfig.Player.StaminaRegenPerSecond;
+        turnSpeed = BalanceConfig.Player.TurnSpeed;
+        gravity = BalanceConfig.Player.Gravity;
 
         CurrentStamina = maxStamina;
     }

@@ -10,6 +10,7 @@ namespace BossAI.Boss
         private bool comboUsed;
         private bool waveSpawned;
         private bool stormSpawned;
+        private bool meleeDamageApplied;
         private Vector3 dashDirection;
         private float dashRemaining;
 
@@ -28,6 +29,7 @@ namespace BossAI.Boss
             comboUsed = false;
             waveSpawned = false;
             stormSpawned = false;
+            meleeDamageApplied = false;
             ctx.lastActionWasTeleport = false;
             ctx.nextAttackTime = ctx.time + ctx.phaseData.attackInterval;
 
@@ -76,6 +78,14 @@ namespace BossAI.Boss
 
             skillManager.Tick(ctx.deltaTime);
 
+            if (!meleeDamageApplied &&
+                !skill.isWave &&
+                !skill.isStorm &&
+                skillManager.Phase == BossSkillPhase.Active)
+            {
+                TryApplyMeleeDamage(ctx, skill);
+            }
+
             if (skill.isWave &&
                 !waveSpawned &&
                 skillManager.NormalizedTime >= skill.spawnAtNormalized)
@@ -118,6 +128,7 @@ namespace BossAI.Boss
                     ctx.distanceToTarget <= ctx.phaseData.dMelee)
                 {
                     comboUsed = true;
+                    meleeDamageApplied = false;
                     ctx.currentAttack = ctx.phaseData.attackC;
                     ctx.RecordSkillUse(ctx.currentAttack.skillId);
                     skillManager.Begin(ctx.currentAttack);
@@ -150,6 +161,26 @@ namespace BossAI.Boss
             float timeScale = total > 0f ? skill.clip.length / total : 1f;
 
             ctx.animator.PlayAction(skill.clip, timeScale);
+        }
+
+        private void TryApplyMeleeDamage(BossContext ctx, BossSkillData skill)
+        {
+            if (ctx.distanceToTarget > skill.range)
+                return;
+
+            if (ctx.target == null)
+                return;
+
+            PlayerHealth health = ctx.target.GetComponent<PlayerHealth>();
+
+            if (health == null)
+                health = ctx.target.GetComponentInParent<PlayerHealth>();
+
+            if (health == null)
+                return;
+
+            health.TakeDamage(skill.damage);
+            meleeDamageApplied = true;
         }
 
         private void MoveDash(BossContext ctx, BossSkillData skill)
