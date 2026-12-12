@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 public class PlayerHealth : MonoBehaviour, IDamageable
@@ -9,6 +10,8 @@ public class PlayerHealth : MonoBehaviour, IDamageable
 
     private float maxHp;
     private float invulnerableUntil;
+    private float parryOpenUntil;
+    private Action parrySuccess;
 
     public CharacterClass Class => characterClass;
     public float MaxHp => maxHp;
@@ -17,6 +20,8 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         maxHp > 0f ? CurrentHp / maxHp : 0f;
     public bool IsDead { get; private set; }
     public bool IsInvulnerable => Time.time < invulnerableUntil;
+    public bool IsParrying =>
+        parrySuccess != null && Time.time < parryOpenUntil;
 
     public void SetInvulnerable(float duration)
     {
@@ -24,6 +29,21 @@ public class PlayerHealth : MonoBehaviour, IDamageable
             return;
 
         invulnerableUntil = Mathf.Max(invulnerableUntil, Time.time + duration);
+    }
+
+    public void OpenParryWindow(float duration, Action onSuccess)
+    {
+        if (duration <= 0f || onSuccess == null)
+            return;
+
+        parryOpenUntil = Time.time + duration;
+        parrySuccess = onSuccess;
+    }
+
+    public void CloseParryWindow()
+    {
+        parryOpenUntil = 0f;
+        parrySuccess = null;
     }
 
     private void Awake()
@@ -43,7 +63,23 @@ public class PlayerHealth : MonoBehaviour, IDamageable
 
     public void TakeDamage(float amount)
     {
-        if (amount <= 0f || IsDead || IsInvulnerable)
+        TakeDamage(amount, DamageKind.Area);
+    }
+
+    public void TakeDamage(float amount, DamageKind kind)
+    {
+        if (amount <= 0f || IsDead)
+            return;
+
+        if (kind == DamageKind.Melee && IsParrying)
+        {
+            Action onSuccess = parrySuccess;
+            CloseParryWindow();
+            onSuccess();
+            return;
+        }
+
+        if (IsInvulnerable)
             return;
 
         CurrentHp -= amount;
@@ -62,6 +98,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
 
         IsDead = true;
         CurrentHp = 0f;
+        CloseParryWindow();
 
         if (playerCombat != null)
             playerCombat.enabled = false;

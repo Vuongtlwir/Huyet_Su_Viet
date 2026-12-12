@@ -1,3 +1,4 @@
+using System.Collections;
 using BossAI.Boss;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -82,7 +83,23 @@ public class GameManager : MonoBehaviour
     {
 #if UNITY_EDITOR
         UnityEditor.Selection.activeObject = null;
+
+        if (UnityEditor.ActiveEditorTracker.sharedTracker.isLocked)
+            UnityEditor.ActiveEditorTracker.sharedTracker.isLocked = false;
+
+        UnityEditorInternal.InternalEditorUtility.RepaintAllViews();
+
+        StartCoroutine(ReloadNextFrame());
+#else
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
 #endif
+    }
+
+#if UNITY_EDITOR
+    private IEnumerator ReloadNextFrame()
+    {
+        yield return null;
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
+#endif
 }

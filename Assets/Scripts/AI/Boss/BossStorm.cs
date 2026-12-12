@@ -133,7 +133,8 @@ namespace BossAI.Boss
                     continue;
 
                 targetHealth.TakeDamage(
-                    targetHealth.CurrentHp * damagePercent);
+                    targetHealth.CurrentHp * damagePercent,
+                    DamageKind.Area);
                 return;
             }
         }

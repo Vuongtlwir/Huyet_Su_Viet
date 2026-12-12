@@ -6,7 +6,17 @@ public class SkillManager : MonoBehaviour
     [SerializeField] private Skill[] slots = new Skill[3];
     [SerializeField] private Key[] slotKeys = { Key.Q, Key.E, Key.R };
 
+    private PlayerController playerController;
+    private PlayerHealth playerHealth;
+    private int movementLocks;
+
     public int Count => slots != null ? slots.Length : 0;
+
+    private void Awake()
+    {
+        playerController = GetComponent<PlayerController>();
+        playerHealth = GetComponent<PlayerHealth>();
+    }
 
     public Skill Get(int index)
     {
@@ -22,10 +32,69 @@ public class SkillManager : MonoBehaviour
         return skill != null ? skill.CooldownNormalized : 0f;
     }
 
+    public void AcquireMovementLock()
+    {
+        movementLocks++;
+
+        if (movementLocks == 1 && playerController != null)
+            playerController.enabled = false;
+    }
+
+    public void ReleaseMovementLock()
+    {
+        if (movementLocks > 0)
+            movementLocks--;
+
+        if (movementLocks > 0 || playerController == null)
+            return;
+
+        if (playerHealth != null && playerHealth.IsDead)
+            return;
+
+        playerController.enabled = true;
+    }
+
     public bool TryUse(int index)
     {
         Skill skill = Get(index);
-        return skill != null && skill.TryActivate();
+
+        if (skill == null || !skill.IsReady)
+            return false;
+
+        if (playerHealth != null && playerHealth.IsDead)
+            return false;
+
+        if (!CanStart(index))
+            return false;
+
+        for (int i = 0; i < slots.Length; i++)
+        {
+            if (i == index)
+                continue;
+
+            Skill other = slots[i];
+
+            if (other != null && other.IsCancellable)
+                other.Cancel();
+        }
+
+        return skill.TryActivate();
+    }
+
+    private bool CanStart(int index)
+    {
+        for (int i = 0; i < slots.Length; i++)
+        {
+            if (i == index)
+                continue;
+
+            Skill other = slots[i];
+
+            if (other != null && other.IsRunning && !other.IsCancellable)
+                return false;
+        }
+
+        return true;
     }
 
     private void Update()
@@ -42,7 +111,7 @@ public class SkillManager : MonoBehaviour
             if (slots[i] != null &&
                 keyboard[slotKeys[i]].wasPressedThisFrame)
             {
-                slots[i].TryActivate();
+                TryUse(i);
             }
         }
     }

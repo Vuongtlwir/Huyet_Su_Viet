@@ -179,7 +179,7 @@ namespace BossAI.Boss
             if (health == null)
                 return;
 
-            health.TakeDamage(skill.damage);
+            health.TakeDamage(skill.damage, DamageKind.Melee);
             meleeDamageApplied = true;
         }
 

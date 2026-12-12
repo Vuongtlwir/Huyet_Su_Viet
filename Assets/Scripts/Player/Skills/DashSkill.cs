@@ -1,6 +1,7 @@
 using System.Collections;
 using BossAI.Boss;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class DashSkill : Skill
 {
@@ -11,28 +12,35 @@ public class DashSkill : Skill
     [SerializeField] private float slashFrontDot = 0.3f;
 
     private BossController boss;
+    private Transform cam;
 
     protected override void Awake()
     {
         base.Awake();
         boss = FindFirstObjectByType<BossController>();
+        cam = Camera.main != null ? Camera.main.transform : null;
     }
 
     protected override IEnumerator Execute()
     {
-        Vector3 dir = Cc != null ? Cc.velocity : Vector3.zero;
-        dir.y = 0f;
+        Vector3 dir = ReadInputDirection();
+
+        if (dir.sqrMagnitude < 0.0001f && Cc != null)
+        {
+            dir = Cc.velocity;
+            dir.y = 0f;
+        }
 
         if (dir.sqrMagnitude < 0.0001f)
             dir = transform.forward;
 
         dir.Normalize();
 
+        LockMovement();
+        Phase = SkillPhase.Active;
+
         if (Health != null)
             Health.SetInvulnerable(iframeTime);
-
-        if (Controller != null)
-            Controller.enabled = false;
 
         if (Cc != null)
             yield return MoveDash(dir);
@@ -42,13 +50,47 @@ public class DashSkill : Skill
             yield return new WaitForSeconds(active);
         }
 
+        Phase = SkillPhase.Recover;
+
         if (recover > 0f)
             yield return new WaitForSeconds(recover);
 
-        if (Controller != null && (Health == null || !Health.IsDead))
-            Controller.enabled = true;
-
+        UnlockMovement();
         TrySlash();
+    }
+
+    private Vector3 ReadInputDirection()
+    {
+        Keyboard keyboard = Keyboard.current;
+
+        if (keyboard == null)
+            return Vector3.zero;
+
+        float x = 0f;
+        float y = 0f;
+
+        if (keyboard.dKey.isPressed)
+            x += 1f;
+
+        if (keyboard.aKey.isPressed)
+            x -= 1f;
+
+        if (keyboard.wKey.isPressed)
+            y += 1f;
+
+        if (keyboard.sKey.isPressed)
+            y -= 1f;
+
+        if (Mathf.Abs(x) < 0.01f && Mathf.Abs(y) < 0.01f)
+            return Vector3.zero;
+
+        if (cam == null)
+            return new Vector3(x, 0f, y);
+
+        Vector3 forward = Vector3.ProjectOnPlane(cam.forward, Vector3.up);
+        Vector3 right = Vector3.ProjectOnPlane(cam.right, Vector3.up);
+
+        return forward.normalized * y + right.normalized * x;
     }
 
     private IEnumerator MoveDash(Vector3 dir)

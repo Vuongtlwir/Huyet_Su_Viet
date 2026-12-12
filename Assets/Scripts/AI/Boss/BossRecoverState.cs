@@ -68,6 +68,9 @@ namespace BossAI.Boss
         public void OnExit(BossContext ctx)
         {
             ctx.currentAttack = null;
+
+            if (ctx.controller != null)
+                ctx.controller.MarkRecoverEnd();
         }
     }
 }

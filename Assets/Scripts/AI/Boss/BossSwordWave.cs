@@ -50,7 +50,7 @@ namespace BossAI.Boss
                 health = other.GetComponentInParent<PlayerHealth>();
 
             if (health != null)
-                health.TakeDamage(damage);
+                health.TakeDamage(damage, DamageKind.Projectile);
 
             Destroy(gameObject);
         }

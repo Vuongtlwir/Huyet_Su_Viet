@@ -11,6 +11,7 @@ namespace BossAI.Boss
     {
         private const float DISTANCE_BAND_HYSTERESIS = 0.4f;
         private const float MIN_FACING_SQR = 0.0001f;
+        private const float RECOVER_VULNERABLE_GRACE = 0.5f;
 
         private const float SKILL_RANGE_WEIGHT = 3f;
         private const float SKILL_SECOND_LAST_PENALTY = 2f;
@@ -32,9 +33,22 @@ namespace BossAI.Boss
         private Fsm<BossContext> fsm;
         private EnemyPathAgent pathAgent;
         private float seenTimer;
+        private float vulnerableUntil;
 
         public string CurrentStateName =>
             fsm != null ? fsm.CurrentStateName : "None";
+
+        public bool IsStunned => context != null && context.isStunned;
+
+        public bool IsRecovering => CurrentStateName == "Recover";
+
+        public bool IsVulnerable =>
+            IsStunned || IsRecovering || Time.time < vulnerableUntil;
+
+        public void MarkRecoverEnd()
+        {
+            vulnerableUntil = Time.time + RECOVER_VULNERABLE_GRACE;
+        }
 
         private void Awake()
         {
