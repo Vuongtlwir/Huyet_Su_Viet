@@ -9,10 +9,13 @@ public class GameManager : MonoBehaviour
     [SerializeField] private PlayerHealth playerHealth;
     [SerializeField] private BossController boss;
     [SerializeField] private GameObject gameOverPanel;
+    [SerializeField] private GameObject winPanel;
     [SerializeField] private float inputLock = 0.5f;
 
     private CanvasGroup panelGroup;
+    private CanvasGroup winGroup;
     private bool gameOver;
+    private bool victory;
     private float timer;
 
     private void Awake()
@@ -23,29 +26,47 @@ public class GameManager : MonoBehaviour
         if (boss == null)
             boss = FindFirstObjectByType<BossController>();
 
-        if (gameOverPanel != null)
-        {
-            panelGroup = gameOverPanel.GetComponent<CanvasGroup>();
-
-            if (panelGroup == null)
-                panelGroup = gameOverPanel.AddComponent<CanvasGroup>();
-
-            panelGroup.alpha = 0f;
-            panelGroup.interactable = false;
-            panelGroup.blocksRaycasts = false;
-        }
+        panelGroup = PreparePanel(gameOverPanel, false);
+        winGroup = PreparePanel(winPanel, false);
 
         Debug.Log("[GameManager] player=" + (playerHealth != null) +
                   " boss=" + (boss != null) +
-                  " panel=" + (gameOverPanel != null));
+                  " panel=" + (gameOverPanel != null) +
+                  " win=" + (winPanel != null));
+    }
+
+    private static CanvasGroup PreparePanel(GameObject panel, bool visible)
+    {
+        if (panel == null)
+            return null;
+
+        CanvasGroup group = panel.GetComponent<CanvasGroup>();
+
+        if (group == null)
+            group = panel.AddComponent<CanvasGroup>();
+
+        group.alpha = visible ? 1f : 0f;
+        group.interactable = false;
+        group.blocksRaycasts = visible;
+
+        return group;
     }
 
     private void Update()
     {
-        if (!gameOver)
+        if (!gameOver && !victory)
         {
             if (playerHealth != null && playerHealth.IsDead)
+            {
                 TriggerGameOver();
+                return;
+            }
+
+            if (boss != null && boss.IsDead)
+            {
+                TriggerVictory();
+                return;
+            }
 
             return;
         }
@@ -76,6 +97,20 @@ public class GameManager : MonoBehaviour
         {
             panelGroup.alpha = 1f;
             panelGroup.blocksRaycasts = true;
+        }
+    }
+
+    private void TriggerVictory()
+    {
+        victory = true;
+        timer = inputLock;
+
+        Debug.Log("[GameManager] Victory");
+
+        if (winGroup != null)
+        {
+            winGroup.alpha = 1f;
+            winGroup.blocksRaycasts = true;
         }
     }
 

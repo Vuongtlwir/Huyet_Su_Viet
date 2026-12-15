@@ -47,6 +47,11 @@ namespace BossAI.Boss
         public string CurrentStateName =>
             fsm != null ? fsm.CurrentStateName : "None";
 
+        public bool IsDead => context != null && context.isDead;
+
+        public bool IsDormant =>
+            context != null && context.currentPhase == BossPhase.Dormant;
+
         public bool SeesTarget => context != null && context.seesTarget;
 
         public bool HasAggro => context != null && context.hasAggro;
