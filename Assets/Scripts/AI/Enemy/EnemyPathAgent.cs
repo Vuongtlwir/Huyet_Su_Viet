@@ -28,6 +28,9 @@ namespace BossAI.Enemy
         private bool pathActive;
         private float nextRepathTime;
 
+        public IReadOnlyList<Vector3> Waypoints => waypoints;
+        public int WaypointIndex => waypointIndex;
+
         public bool IsStopped { get; set; }
         public float StoppingDistance { get; set; }
         public Vector3 Velocity { get; private set; }

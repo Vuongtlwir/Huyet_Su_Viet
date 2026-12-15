@@ -47,7 +47,24 @@ namespace BossAI.Boss
         public string CurrentStateName =>
             fsm != null ? fsm.CurrentStateName : "None";
 
+        public bool SeesTarget => context != null && context.seesTarget;
+
+        public bool HasAggro => context != null && context.hasAggro;
+
+        public float DistanceToTarget =>
+            context != null ? context.distanceToTarget : 0f;
+
+        public Vector3 LastKnownTargetPosition =>
+            context != null ? context.lastKnownTargetPosition : transform.position;
+
+        public string CurrentPhaseName =>
+            context != null ? context.currentPhase.ToString() : "None";
+
+        public Transform Target => target;
+
         public bool IsStunned => context != null && context.isStunned;
+
+        public bool IsInvulnerable => context != null && context.isInvulnerable;
 
         public bool IsRecovering => CurrentStateName == "Recover";
 
@@ -107,7 +124,7 @@ namespace BossAI.Boss
                 perception = perception,
                 health = GetComponent<BossHealth>(),
                 animator = GetComponent<BossAnimator>(),
-                currentPhase = BossPhase.Phase1,
+                currentPhase = BossPhase.Dormant,
                 phaseData = phase1Data,
                 stunDuration = stunDuration
             };
@@ -118,7 +135,41 @@ namespace BossAI.Boss
             fsm = new Fsm<BossContext>(context);
             context.fsm = fsm;
 
-            fsm.Initialize(states.Get(BossStateId.Idle));
+            fsm.Initialize(states.Get(BossStateId.Dormant));
+        }
+
+        public void ActivateBoss()
+        {
+            if (context == null || context.currentPhase != BossPhase.Dormant)
+                return;
+
+            context.currentPhase = BossPhase.Phase1;
+            context.phaseData = phase1Data;
+            context.hasAggro = true;
+            context.lastKnownTargetPosition = target != null
+                ? target.position
+                : transform.position;
+
+            PlayAppearVfx();
+
+            context.RequestState(
+                BossStateId.Chase,
+                BossTransitionPriority.Normal);
+        }
+
+        private void PlayAppearVfx()
+        {
+            Vector3 feet = transform.position;
+            Vector3 ground = feet;
+            ground.y = 0.05f;
+
+            Color smoke = BossVfx.Violet;
+            smoke.a = 0.8f;
+
+            BossVfx.Puff(feet + Vector3.up * 0.8f, smoke, 18, 0.6f, 0.5f, 0.5f);
+            BossVfx.Ring(ground, 0.4f, 0.1f, BossVfx.Violet, 6f, 0.3f);
+            BossVfx.Burst(feet + Vector3.up * 0.8f, BossVfx.Violet, 16, 0.2f, 2.5f, 0.3f, 0.4f, true);
+            BossVfx.Flash(feet + Vector3.up * 1.2f, BossVfx.Violet, 2f, 4f, 0.2f);
         }
 
         private void Update()
@@ -132,6 +183,12 @@ namespace BossAI.Boss
             context.distanceToTarget = target != null
                 ? Vector3.Distance(transform.position, target.position)
                 : float.PositiveInfinity;
+
+            if (context.currentPhase == BossPhase.Dormant)
+            {
+                fsm.Tick();
+                return;
+            }
 
             UpdatePerception();
             UpdateMeleeBand();
@@ -558,7 +615,29 @@ namespace BossAI.Boss
             if (context == null || context.isDead || context.isInvulnerable)
                 return;
 
-            context.health.TakeDamage(amount, context.currentPhase);
+            float actual = context.health.TakeDamage(amount, context.currentPhase);
+
+            if (actual > 0f)
+                AlertToTarget();
+        }
+
+        private void AlertToTarget()
+        {
+            if (context == null || target == null)
+                return;
+
+            if (context.currentPhase == BossPhase.Dormant)
+                return;
+
+            context.hasAggro = true;
+            context.lastKnownTargetPosition = target.position;
+
+            Vector3 direction = target.position - transform.position;
+            direction.y = 0f;
+
+            if (direction.sqrMagnitude > MIN_FACING_SQR)
+                transform.rotation =
+                    Quaternion.LookRotation(direction, Vector3.up);
         }
 
         public void StopForGameOver()

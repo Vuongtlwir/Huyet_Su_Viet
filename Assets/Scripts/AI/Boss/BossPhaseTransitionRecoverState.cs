@@ -1,4 +1,5 @@
 using BossAI.Core;
+using UnityEngine;
 
 namespace BossAI.Boss
 {
@@ -14,6 +15,8 @@ namespace BossAI.Boss
             ctx.isInvulnerable = false;
             ctx.agent.IsStopped = true;
             timer = ctx.phaseData.phaseTransitionRecoverDuration;
+
+            PlayRecover(ctx);
         }
 
         public void Tick(BossContext ctx)
@@ -31,6 +34,23 @@ namespace BossAI.Boss
         public void OnExit(BossContext ctx)
         {
             ctx.isPhaseTransitionRecover = false;
+        }
+
+        private static void PlayRecover(BossContext ctx)
+        {
+            if (ctx.bossTransform == null)
+                return;
+
+            Vector3 feet = ctx.bossTransform.position;
+            Vector3 ground = feet;
+            ground.y = 0.05f;
+
+            Color tint = ctx.currentPhase == BossPhase.Enrage
+                ? BossVfx.Crimson
+                : BossVfx.Gold;
+
+            BossVfx.Ring(ground, 0.6f, 0.1f, tint, 1f, 0.4f);
+            BossVfx.Flash(feet + Vector3.up * 1.5f, tint, 1.5f, 4f, 0.2f);
         }
     }
 }

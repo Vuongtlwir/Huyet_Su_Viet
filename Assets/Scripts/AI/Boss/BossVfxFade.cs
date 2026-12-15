@@ -24,6 +24,13 @@ namespace BossAI.Boss
         private bool pulse;
         private bool destroyWhenDone = true;
         private float elapsed;
+        private float spinSpeed;
+
+        public float SpinSpeed
+        {
+            get { return spinSpeed; }
+            set { spinSpeed = value; }
+        }
 
         public static BossVfxFade Attach(
             GameObject target,
@@ -75,6 +82,9 @@ namespace BossAI.Boss
             float k = total > 0f ? Mathf.Clamp01(elapsed / total) : 1f;
 
             transform.localScale = baseScale * Mathf.Lerp(scaleStart, scaleEnd, k);
+
+            if (spinSpeed != 0f)
+                transform.Rotate(0f, spinSpeed * Time.deltaTime, 0f, Space.World);
 
             float alpha;
 

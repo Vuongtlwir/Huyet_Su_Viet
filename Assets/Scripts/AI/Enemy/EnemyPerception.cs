@@ -16,6 +16,13 @@ namespace BossAI.Enemy
         private bool lastSeen;
         private bool hasLast;
 
+        public float EyeHeight => eyeHeight;
+        public float TargetHeight => targetHeight;
+        public float ViewRange => viewRange;
+        public float FovDegrees => fovDegrees;
+        public Color LineColor => lineColor;
+        public Color SeenColor => seenColor;
+
         private void Update()
         {
             if (target == null)
@@ -65,54 +72,6 @@ namespace BossAI.Enemy
                 return "outside fov";
 
             return "blocked (no line of sight)";
-        }
-
-        private void OnDrawGizmos()
-        {
-            if (target == null)
-                return;
-
-            Vector3 eye = transform.position + Vector3.up * eyeHeight;
-            Vector3 targetPoint = target.position + Vector3.up * targetHeight;
-
-            Gizmos.color = CanSee(target) ? seenColor : lineColor;
-            Gizmos.DrawLine(eye, targetPoint);
-            Gizmos.DrawWireSphere(eye, 0.15f);
-            Gizmos.DrawWireSphere(targetPoint, 0.15f);
-
-            DrawFovCone(eye);
-        }
-
-        private void DrawFovCone(Vector3 eye)
-        {
-            const int steps = 20;
-
-            Vector3 forward = transform.forward;
-            forward.y = 0f;
-
-            if (forward.sqrMagnitude < 0.0001f)
-                forward = Vector3.forward;
-
-            forward.Normalize();
-
-            float half = fovDegrees * 0.5f;
-            Vector3 prev = Vector3.zero;
-            bool hasPrev = false;
-
-            for (int i = 0; i <= steps; i++)
-            {
-                float angle = -half + (2f * half) * i / steps;
-                Vector3 dir = Quaternion.Euler(0f, angle, 0f) * forward;
-                Vector3 point = eye + dir * viewRange;
-
-                Gizmos.DrawLine(eye, point);
-
-                if (hasPrev)
-                    Gizmos.DrawLine(prev, point);
-
-                prev = point;
-                hasPrev = true;
-            }
         }
     }
 }

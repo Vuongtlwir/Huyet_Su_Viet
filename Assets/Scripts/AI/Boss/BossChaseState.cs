@@ -75,7 +75,7 @@ namespace BossAI.Boss
 
             if (ctx.seesTarget &&
                 ctx.currentPhase != BossPhase.Phase1 &&
-                ctx.distanceToTarget > data.dWaveMax &&
+                ctx.distanceToTarget > data.dSweep &&
                 ctx.teleportCooldown <= 0f &&
                 !ctx.lastActionWasTeleport)
             {

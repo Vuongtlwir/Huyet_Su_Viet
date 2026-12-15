@@ -7,6 +7,7 @@ namespace BossAI.Boss
     {
         public static readonly Color Violet = new Color(0.45f, 0.15f, 0.9f);
         public static readonly Color Crimson = new Color(0.85f, 0.06f, 0.12f);
+        public static readonly Color Gold = new Color(1f, 0.85f, 0.2f);
         public static readonly Color Core = Color.white;
 
         private static readonly int BASE_COLOR = Shader.PropertyToID("_BaseColor");
@@ -127,6 +128,61 @@ namespace BossAI.Boss
             }
 
             return ring;
+        }
+
+        public static GameObject Arc(
+            Transform parent,
+            Vector3 localPosition,
+            float radius,
+            float width,
+            Color color,
+            float fromDeg,
+            float toDeg)
+        {
+            if (additiveMaterial == null)
+                return null;
+
+            const int SEGMENTS = 24;
+
+            GameObject arc = new GameObject("BossVfx_Arc");
+            arc.transform.SetParent(parent, false);
+
+            if (parent != null)
+                arc.transform.localPosition = localPosition;
+            else
+                arc.transform.position = localPosition;
+
+            arc.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+
+            LineRenderer line = arc.AddComponent<LineRenderer>();
+            line.useWorldSpace = false;
+            line.loop = false;
+            line.sharedMaterial = additiveMaterial;
+            line.startWidth = width;
+            line.endWidth = width;
+            line.startColor = color;
+            line.endColor = color;
+            line.numCornerVertices = 2;
+            line.numCapVertices = 0;
+            line.alignment = LineAlignment.TransformZ;
+            line.shadowCastingMode = ShadowCastingMode.Off;
+            line.receiveShadows = false;
+            line.positionCount = SEGMENTS;
+
+            float from = fromDeg * Mathf.Deg2Rad;
+            float to = toDeg * Mathf.Deg2Rad;
+
+            for (int i = 0; i < SEGMENTS; i++)
+            {
+                float t = i / (float)(SEGMENTS - 1);
+                float angle = Mathf.Lerp(from, to, t);
+                line.SetPosition(i, new Vector3(
+                    Mathf.Cos(angle) * radius,
+                    Mathf.Sin(angle) * radius,
+                    0f));
+            }
+
+            return arc;
         }
 
         public static void Ring(

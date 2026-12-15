@@ -11,16 +11,21 @@ public class PlayerController : MonoBehaviour
     private float speed;
     private float sprintSpeed;
     private float maxStamina;
-    private float staminaDrainPerSecond;
     private float staminaRegenPerSecond;
     private float turnSpeed;
     private float gravity;
+    private float dodgeDistance;
+    private float dodgeDuration;
+    private float dodgeStaminaCost;
+    private float dodgeInvulnerable;
 
     private CharacterController cc;
     private float movementX;
     private float movementY;
     private float verticalVelocity;
     private bool isSprintingMode;
+    private float dodgeTimer;
+    private Vector3 dodgeDirection;
 
     void Start()
     {
@@ -37,10 +42,13 @@ public class PlayerController : MonoBehaviour
         speed = stats.MoveSpeed;
         sprintSpeed = stats.SprintSpeed;
         maxStamina = BalanceConfig.Player.MaxStamina;
-        staminaDrainPerSecond = BalanceConfig.Player.StaminaDrainPerSecond;
         staminaRegenPerSecond = BalanceConfig.Player.StaminaRegenPerSecond;
         turnSpeed = BalanceConfig.Player.TurnSpeed;
         gravity = BalanceConfig.Player.Gravity;
+        dodgeDistance = BalanceConfig.Player.DodgeDistance;
+        dodgeDuration = Mathf.Max(0.01f, BalanceConfig.Player.DodgeDuration);
+        dodgeStaminaCost = BalanceConfig.Player.DodgeStaminaCost;
+        dodgeInvulnerable = BalanceConfig.Player.DodgeInvulnerable;
 
         CurrentStamina = maxStamina;
     }
@@ -58,8 +66,7 @@ public class PlayerController : MonoBehaviour
         if (Keyboard.current != null && 
            (Keyboard.current.leftCtrlKey.wasPressedThisFrame || Keyboard.current.rightCtrlKey.wasPressedThisFrame))
         {
-            if (isSprintingMode || CurrentStamina > 0f)
-                isSprintingMode = !isSprintingMode;
+            isSprintingMode = !isSprintingMode;
         }
 
         if (cc.isGrounded && verticalVelocity < 0f) verticalVelocity = -2f;
@@ -71,17 +78,33 @@ public class PlayerController : MonoBehaviour
 
         if (playerAnimator != null && playerAnimator.IsAttacking) move = Vector3.zero;
 
-        bool moving = move.sqrMagnitude > 0.001f;
+        if (dodgeTimer <= 0f &&
+            Mouse.current != null &&
+            Mouse.current.rightButton.wasPressedThisFrame)
+        {
+            TryStartDodge(move);
+        }
 
-        if (isSprintingMode && moving)
-            CurrentStamina -= staminaDrainPerSecond * Time.deltaTime;
-        else
-            CurrentStamina += staminaRegenPerSecond * Time.deltaTime;
+        if (dodgeTimer > 0f)
+        {
+            dodgeTimer -= Time.deltaTime;
 
-        CurrentStamina = Mathf.Clamp(CurrentStamina, 0f, maxStamina);
+            float dodgeSpeed = dodgeDistance / dodgeDuration;
 
-        if (CurrentStamina <= 0f)
-            isSprintingMode = false;
+            cc.Move((dodgeDirection * dodgeSpeed + Vector3.up * verticalVelocity) * Time.deltaTime);
+
+            CurrentStamina = Mathf.Clamp(
+                CurrentStamina + staminaRegenPerSecond * Time.deltaTime,
+                0f,
+                maxStamina);
+
+            return;
+        }
+
+        CurrentStamina = Mathf.Clamp(
+            CurrentStamina + staminaRegenPerSecond * Time.deltaTime,
+            0f,
+            maxStamina);
 
         float currentSpeed = isSprintingMode ? sprintSpeed : speed;
 
@@ -89,6 +112,34 @@ public class PlayerController : MonoBehaviour
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(move), turnSpeed * Time.deltaTime);
 
         cc.Move((move * currentSpeed + Vector3.up * verticalVelocity) * Time.deltaTime);
+    }
+
+    private void TryStartDodge(Vector3 moveInput)
+    {
+        if (CurrentStamina < dodgeStaminaCost)
+            return;
+
+        Vector3 dir = moveInput;
+        dir.y = 0f;
+
+        if (dir.sqrMagnitude < 0.001f)
+            dir = transform.forward;
+
+        dir.y = 0f;
+
+        if (dir.sqrMagnitude < 0.0001f)
+            return;
+
+        dir.Normalize();
+
+        dodgeDirection = dir;
+        dodgeTimer = dodgeDuration;
+        CurrentStamina -= dodgeStaminaCost;
+
+        transform.rotation = Quaternion.LookRotation(dir, Vector3.up);
+
+        if (playerHealth != null)
+            playerHealth.SetInvulnerable(dodgeInvulnerable);
     }
 
     public bool IsSprintingMode => isSprintingMode;
