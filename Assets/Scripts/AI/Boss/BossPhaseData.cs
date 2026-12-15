@@ -16,7 +16,7 @@ namespace BossAI.Boss
         public float dWaveMax = 20f;
         public float dStormGate = 8f;
 
-        public float idleReactionDelay = 3f;
+        public float idleReactionDelay = 1.8f;
         public float idleStrafeAngle = 20f;
         public float chaseStrafeDistance = 1.5f;
         public float chaseStrafeFlipInterval = 2f;
@@ -34,8 +34,8 @@ namespace BossAI.Boss
 
         public float recoverFallback = 0.6f;
 
-        public float comboWindowStart = 0.45f;
-        public float comboWindowEnd = 0.8f;
+        public float comboWindowStart = 0.75f;
+        public float comboWindowEnd = 1f;
 
         public BossSkillData attackB = new BossSkillData
         {
@@ -45,7 +45,7 @@ namespace BossAI.Boss
             active = 0.15f,
             recover = 0.6f,
             range = 3f,
-            damage = 10f
+            damage = 12f
         };
 
         public BossSkillData attackC = new BossSkillData
@@ -56,7 +56,7 @@ namespace BossAI.Boss
             active = 0.15f,
             recover = 0.7f,
             range = 3f,
-            damage = 12f
+            damage = 15f
         };
 
         public BossSkillData attackDash = new BossSkillData

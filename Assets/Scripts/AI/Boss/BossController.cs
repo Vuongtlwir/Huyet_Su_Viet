@@ -292,6 +292,20 @@ namespace BossAI.Boss
             FaceDirection(target.position - transform.position);
         }
 
+        public void SnapFaceTarget()
+        {
+            if (target == null)
+                return;
+
+            Vector3 direction = target.position - transform.position;
+            direction.y = 0f;
+
+            if (direction.sqrMagnitude < MIN_FACING_SQR)
+                return;
+
+            transform.rotation = Quaternion.LookRotation(direction, Vector3.up);
+        }
+
         public void FaceDirection(Vector3 direction)
         {
             direction.y = 0f;

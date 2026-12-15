@@ -6,8 +6,8 @@ using UnityEngine.InputSystem;
 public class DashSkill : Skill
 {
     [SerializeField] private float distance = 6f;
-    [SerializeField] private float iframeTime = 0.15f;
-    [SerializeField] private float slashDamage = 10.5f;
+    [SerializeField] private float iframeTime = 0.2f;
+    [SerializeField] private float slashDamage = 15f;
     [SerializeField] private float slashRange = 1.5f;
     [SerializeField] private float slashFrontDot = 0.3f;
 

@@ -391,6 +391,8 @@ namespace BossAI.Boss
 
             ParticleSystem system = go.AddComponent<ParticleSystem>();
 
+            system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
             ParticleSystem.MainModule main = system.main;
             main.duration = 0.2f;
             main.loop = false;

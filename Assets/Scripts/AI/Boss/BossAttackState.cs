@@ -5,6 +5,9 @@ namespace BossAI.Boss
 {
     public class BossAttackState : IFsmState<BossContext>
     {
+        private const float COMBO_DISTANCE = 2.0f;
+        private const float MELEE_ARC_HALF_DEGREES = 75f;
+
         private readonly SkillManager skillManager = new SkillManager();
 
         private bool comboUsed;
@@ -60,6 +63,8 @@ namespace BossAI.Boss
                 ctx.agent.IsStopped = true;
             }
 
+            ctx.controller.SnapFaceTarget();
+
             skillManager.Begin(skill);
             PlaySkillClip(ctx, skill);
         }
@@ -104,16 +109,10 @@ namespace BossAI.Boss
                 ctx.controller.SpawnStorm(ctx, skill);
             }
 
-            if (skill.isDash)
+            if (skill.isDash &&
+                skillManager.Phase == BossSkillPhase.Active)
             {
-                ctx.controller.FaceDirection(dashDirection);
-
-                if (skillManager.Phase == BossSkillPhase.Active)
-                    MoveDash(ctx, skill);
-            }
-            else if (skillManager.Phase == BossSkillPhase.Windup)
-            {
-                ctx.controller.FaceTarget();
+                MoveDash(ctx, skill);
             }
 
             if (!comboUsed &&
@@ -125,7 +124,7 @@ namespace BossAI.Boss
 
                 if (normalized >= ctx.phaseData.comboWindowStart &&
                     normalized <= ctx.phaseData.comboWindowEnd &&
-                    ctx.distanceToTarget <= ctx.phaseData.dMelee)
+                    ctx.distanceToTarget <= COMBO_DISTANCE)
                 {
                     comboUsed = true;
                     meleeDamageApplied = false;
@@ -170,6 +169,27 @@ namespace BossAI.Boss
 
             if (ctx.target == null)
                 return;
+
+            if (!skill.isSweep &&
+                !skill.isDash &&
+                !skill.isWave &&
+                !skill.isStorm &&
+                ctx.bossTransform != null)
+            {
+                Vector3 to = ctx.target.position - ctx.bossTransform.position;
+                to.y = 0f;
+
+                Vector3 forward = ctx.bossTransform.forward;
+                forward.y = 0f;
+
+                if (to.sqrMagnitude > 0.0001f &&
+                    forward.sqrMagnitude > 0.0001f &&
+                    Vector3.Dot(forward.normalized, to.normalized) <
+                    Mathf.Cos(MELEE_ARC_HALF_DEGREES * Mathf.Deg2Rad))
+                {
+                    return;
+                }
+            }
 
             PlayerHealth health = ctx.target.GetComponent<PlayerHealth>();
 

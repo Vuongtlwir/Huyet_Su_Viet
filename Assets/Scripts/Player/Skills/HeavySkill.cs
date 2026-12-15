@@ -4,10 +4,10 @@ using UnityEngine;
 
 public class HeavySkill : Skill
 {
-    [SerializeField] private float damage = 42f;
+    [SerializeField] private float damage = 70f;
     [SerializeField] private float range = 3f;
     [SerializeField] private float frontDot = 0.2f;
-    [SerializeField] private float vulnerableBonus = 1.4f;
+    [SerializeField] private float vulnerableBonus = 1.5f;
 
     private BossController boss;
     private SkillVfx vfx;
