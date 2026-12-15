@@ -28,6 +28,15 @@ namespace BossAI.Boss
         [SerializeField] private EnemyPerception perception;
         [SerializeField] private float detectConfirmTime = 0.5f;
 
+        [Header("VFX")]
+        [SerializeField] private Material vfxAdditiveMaterial;
+        [SerializeField] private Material vfxAlphaMaterial;
+        [SerializeField] private Material vfxCrescentMaterial;
+
+        [Header("Sword Wave Spawn")]
+        [SerializeField] private float waveSpawnHeight = 1.3f;
+        [SerializeField] private float waveSpawnForward = 0.5f;
+
 
         private BossContext context;
         private Fsm<BossContext> fsm;
@@ -52,6 +61,8 @@ namespace BossAI.Boss
 
         private void Awake()
         {
+            BossVfx.Configure(vfxAdditiveMaterial, vfxAlphaMaterial, vfxCrescentMaterial);
+
             pathAgent = GetComponent<EnemyPathAgent>();
 
             if (pathAgent == null)
@@ -444,24 +455,52 @@ namespace BossAI.Boss
             if (wavePrefab == null || ctx == null || skill == null)
                 return;
 
-            Vector3 direction = ctx.target != null
-                ? ctx.target.position - ctx.bossTransform.position
-                : ctx.bossTransform.forward;
+            Vector3 origin = ctx.bossTransform.position;
 
+            Vector3 targetPosition = ctx.target != null
+                ? ctx.target.position
+                : origin + ctx.bossTransform.forward * skill.waveMaxDistance;
+
+            Vector3 direction = targetPosition - origin;
             direction.y = 0f;
 
             if (direction.sqrMagnitude < MIN_FACING_SQR)
+            {
                 direction = ctx.bossTransform.forward;
+                direction.y = 0f;
+            }
+
+            if (direction.sqrMagnitude < MIN_FACING_SQR)
+                direction = Vector3.forward;
 
             direction.Normalize();
 
+            Vector3 spawnPosition =
+                origin +
+                Vector3.up * waveSpawnHeight +
+                direction * waveSpawnForward;
+
+            Vector3 launchDirection = targetPosition - spawnPosition;
+            launchDirection.y = 0f;
+
+            if (launchDirection.sqrMagnitude < MIN_FACING_SQR)
+                launchDirection = direction;
+
+            launchDirection.Normalize();
+
+            Quaternion spawnRotation =
+                Quaternion.LookRotation(launchDirection, Vector3.up);
+
+            BossVfx.Burst(spawnPosition, BossVfx.Violet, 12, 0.18f, 2.5f, 0.25f, 0.25f, false);
+            BossVfx.Flash(spawnPosition, BossVfx.Violet, 1.5f, 3f, 0.15f);
+
             BossSwordWave wave = Instantiate(
                 wavePrefab,
-                ctx.bossTransform.position + direction * 0.5f,
-                Quaternion.LookRotation(direction));
+                spawnPosition,
+                spawnRotation);
 
             wave.Initialize(
-                direction,
+                launchDirection,
                 skill.waveSpeed,
                 skill.damage,
                 skill.waveMaxDistance);

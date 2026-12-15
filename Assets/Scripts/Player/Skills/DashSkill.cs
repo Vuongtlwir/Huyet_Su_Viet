@@ -13,12 +13,14 @@ public class DashSkill : Skill
 
     private BossController boss;
     private Transform cam;
+    private SkillVfx vfx;
 
     protected override void Awake()
     {
         base.Awake();
         boss = FindFirstObjectByType<BossController>();
         cam = Camera.main != null ? Camera.main.transform : null;
+        vfx = GetComponent<SkillVfx>();
     }
 
     protected override IEnumerator Execute()
@@ -42,6 +44,9 @@ public class DashSkill : Skill
         if (Health != null)
             Health.SetInvulnerable(iframeTime);
 
+        if (vfx != null)
+            vfx.PlayDashTrail();
+
         if (Cc != null)
             yield return MoveDash(dir);
         else
@@ -50,13 +55,20 @@ public class DashSkill : Skill
             yield return new WaitForSeconds(active);
         }
 
+        if (vfx != null)
+            vfx.StopDashTrail();
+
         Phase = SkillPhase.Recover;
 
         if (recover > 0f)
             yield return new WaitForSeconds(recover);
 
         UnlockMovement();
-        TrySlash();
+
+        bool hit = TrySlash();
+
+        if (vfx != null)
+            vfx.PlayDashSlash(hit);
     }
 
     private Vector3 ReadInputDirection()
@@ -108,24 +120,25 @@ public class DashSkill : Skill
         }
     }
 
-    private void TrySlash()
+    private bool TrySlash()
     {
         if (boss == null)
             boss = FindFirstObjectByType<BossController>();
 
         if (boss == null)
-            return;
+            return false;
 
         Vector3 to = boss.transform.position - transform.position;
         to.y = 0f;
 
         if (to.sqrMagnitude > slashRange * slashRange)
-            return;
+            return false;
 
         if (to.sqrMagnitude > 0.0001f &&
             Vector3.Dot(transform.forward, to.normalized) < slashFrontDot)
-            return;
+            return false;
 
         boss.TakeDamage(slashDamage);
+        return true;
     }
 }

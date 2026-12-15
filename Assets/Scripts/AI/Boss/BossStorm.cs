@@ -18,6 +18,8 @@ namespace BossAI.Boss
         private float lateralSpread;
 
         private Vector3[] boltPositions;
+        private GameObject[] telegraphs;
+        private CameraController cameraController;
         private int volleyIndex;
         private float timer;
         private bool initialized;
@@ -55,7 +57,24 @@ namespace BossAI.Boss
             timer = telegraph;
             initialized = true;
 
+            cameraController = FindFirstObjectByType<CameraController>();
+
+            PlayCastAura();
             LockBolts();
+        }
+
+        private void PlayCastAura()
+        {
+            if (context == null)
+                return;
+
+            Vector3 feet = context.bossTransform.position;
+            Vector3 ground = feet;
+            ground.y = 0.05f;
+
+            BossVfx.Ring(ground, 1.2f, 0.1f, BossVfx.Violet, 0.35f, telegraph);
+            BossVfx.Burst(feet + Vector3.up * 0.2f, BossVfx.Violet, 24, 0.25f, 1.2f, telegraph, 0.9f, true);
+            BossVfx.Flash(feet + Vector3.up * 1.5f, BossVfx.Violet, 2.5f, 5f, telegraph * 0.8f);
         }
 
         private void Update()
@@ -97,7 +116,10 @@ namespace BossAI.Boss
             boltPositions[0] = position;
 
             if (bolts <= 1)
+            {
+                ShowTelegraphs();
                 return;
+            }
 
             Vector3 predicted = position + velocity * predictTime;
 
@@ -115,10 +137,136 @@ namespace BossAI.Boss
 
             for (int i = 3; i < bolts; i++)
                 boltPositions[i] = predicted;
+
+            ShowTelegraphs();
+        }
+
+        private void ShowTelegraphs()
+        {
+            ClearTelegraphs();
+
+            if (BossVfx.Additive == null)
+                return;
+
+            telegraphs = new GameObject[boltPositions.Length];
+
+            Color discColor = new Color(BossVfx.Violet.r, BossVfx.Violet.g, BossVfx.Violet.b, 0.14f);
+            Color ringColor = new Color(BossVfx.Violet.r, BossVfx.Violet.g, BossVfx.Violet.b, 0.5f);
+            Color fillColor = new Color(BossVfx.Crimson.r, BossVfx.Crimson.g, BossVfx.Crimson.b, 0.35f);
+
+            float hold = telegraph * 0.85f;
+            float fade = telegraph * 0.15f;
+
+            for (int i = 0; i < boltPositions.Length; i++)
+            {
+                Vector3 ground = boltPositions[i];
+                ground.y = 0.05f;
+
+                GameObject root = new GameObject("BossTelegraph");
+                root.transform.SetParent(transform, false);
+                root.transform.position = ground;
+
+                telegraphs[i] = root;
+
+                GameObject disc = BossVfx.Quad(
+                    root.transform,
+                    Vector3.zero,
+                    Quaternion.Euler(90f, 0f, 0f),
+                    new Vector3(boltRadius * 2f, boltRadius * 2f, 1f),
+                    discColor,
+                    null);
+
+                if (disc != null)
+                {
+                    BossVfxFade.Attach(
+                        disc,
+                        disc.GetComponent<Renderer>(),
+                        null,
+                        null,
+                        discColor,
+                        hold,
+                        fade,
+                        1f,
+                        1f,
+                        true,
+                        true);
+                }
+
+                GameObject ring = BossVfx.Circle(root.transform, Vector3.zero, boltRadius, 0.09f, ringColor);
+
+                if (ring != null)
+                {
+                    BossVfxFade.Attach(
+                        ring,
+                        null,
+                        ring.GetComponent<LineRenderer>(),
+                        null,
+                        ringColor,
+                        hold,
+                        fade,
+                        1f,
+                        1.03f,
+                        true,
+                        true);
+                }
+
+                GameObject fill = BossVfx.Circle(root.transform, Vector3.zero, boltRadius, 0.06f, fillColor);
+
+                if (fill != null)
+                {
+                    BossVfxFade.Attach(
+                        fill,
+                        null,
+                        fill.GetComponent<LineRenderer>(),
+                        null,
+                        fillColor,
+                        telegraph,
+                        0.05f,
+                        1f,
+                        0.06f,
+                        false,
+                        true);
+                }
+            }
+        }
+
+        private void ClearTelegraphs()
+        {
+            if (telegraphs == null)
+                return;
+
+            for (int i = 0; i < telegraphs.Length; i++)
+            {
+                if (telegraphs[i] != null)
+                    Destroy(telegraphs[i]);
+            }
+
+            telegraphs = null;
+        }
+
+        private void PlayStrikeVfx()
+        {
+            for (int i = 0; i < boltPositions.Length; i++)
+            {
+                Vector3 ground = boltPositions[i];
+                ground.y = 0.05f;
+
+                BossVfx.Bolt(ground, 9f, 0.5f, BossVfx.Violet, 0.22f);
+                BossVfx.Bolt(ground, 9f, 0.2f, BossVfx.Core, 0.18f);
+                BossVfx.Ring(ground, boltRadius, 0.12f, BossVfx.Crimson, 1.6f, 0.22f);
+                BossVfx.Burst(ground + Vector3.up * 0.3f, BossVfx.Violet, 18, 0.22f, 3.5f, 0.3f, 0.4f, false);
+                BossVfx.Flash(ground + Vector3.up * 1.5f, BossVfx.Violet, 2.5f, 5f, 0.15f);
+            }
+
+            if (cameraController != null)
+                cameraController.Shake(0.15f, 0.12f);
         }
 
         private void Strike()
         {
+            PlayStrikeVfx();
+            ClearTelegraphs();
+
             if (targetHealth == null || target == null)
                 return;
 
@@ -148,6 +296,11 @@ namespace BossAI.Boss
             }
 
             Destroy(gameObject);
+        }
+
+        private void OnDestroy()
+        {
+            ClearTelegraphs();
         }
     }
 }

@@ -8,12 +8,14 @@ public class ParrySkill : Skill
     [SerializeField] private float stunDuration = 1.5f;
 
     private BossController boss;
+    private SkillVfx vfx;
     private bool parried;
 
     protected override void Awake()
     {
         base.Awake();
         boss = FindFirstObjectByType<BossController>();
+        vfx = GetComponent<SkillVfx>();
     }
 
     private void Reset()
@@ -43,6 +45,9 @@ public class ParrySkill : Skill
 
         Phase = SkillPhase.Active;
 
+        if (vfx != null)
+            vfx.PlayGuard(true);
+
         if (Health != null)
             Health.OpenParryWindow(active, OnParrySuccess);
 
@@ -57,6 +62,14 @@ public class ParrySkill : Skill
         if (Health != null)
             Health.CloseParryWindow();
 
+        if (vfx != null)
+        {
+            vfx.PlayGuard(false);
+
+            if (!parried)
+                vfx.PlayParryFail();
+        }
+
         if (!parried && recover > 0f)
         {
             Phase = SkillPhase.Recover;
@@ -69,6 +82,9 @@ public class ParrySkill : Skill
     private void OnParrySuccess()
     {
         parried = true;
+
+        if (vfx != null)
+            vfx.PlayParrySuccess();
 
         if (boss == null)
             return;

@@ -15,6 +15,20 @@ public class CameraController : MonoBehaviour
     private float yaw; // Góc xoay ngang
     private float pitch; // Góc xoay dọc
 
+    private float shakeTimer;
+    private float shakeDuration;
+    private float shakeMagnitude;
+
+    public void Shake(float magnitude, float duration)
+    {
+        if (magnitude <= 0f || duration <= 0f)
+            return;
+
+        shakeMagnitude = magnitude;
+        shakeDuration = duration;
+        shakeTimer = duration;
+    }
+
     void Start()
     {
         Cursor.lockState = CursorLockMode.Locked;
@@ -48,5 +62,12 @@ public class CameraController : MonoBehaviour
 
         transform.position = desired;
         transform.rotation = rot;
+
+        if (shakeTimer > 0f)
+        {
+            shakeTimer -= Time.deltaTime;
+            float k = shakeDuration > 0f ? Mathf.Clamp01(shakeTimer / shakeDuration) : 0f;
+            transform.position += Random.insideUnitSphere * (shakeMagnitude * k);
+        }
     }
 }

@@ -19,6 +19,7 @@ namespace BossAI.Boss
             ctx.lastActionWasTeleport = true;
             timer = data.teleportRecover;
 
+            Vector3 origin = ctx.bossTransform.position;
             Vector3 destination;
 
             bool approach =
@@ -64,8 +65,38 @@ namespace BossAI.Boss
                     destination,
                     out walkablePoint))
             {
+                PlayVanish(origin);
                 ctx.agent.Warp(walkablePoint);
+                PlayAppear(ctx.bossTransform.position);
             }
+        }
+
+        private static void PlayVanish(Vector3 origin)
+        {
+            Vector3 ground = origin;
+            ground.y = 0.05f;
+
+            Color smoke = BossVfx.Violet;
+            smoke.a = 0.8f;
+
+            BossVfx.Puff(origin + Vector3.up * 0.8f, smoke, 16, 0.6f, 0.45f, 0.45f);
+            BossVfx.Ring(ground, 0.6f, 0.09f, BossVfx.Violet, 0.1f, 0.22f);
+            BossVfx.Flash(origin + Vector3.up, BossVfx.Violet, 1.5f, 3f, 0.15f);
+        }
+
+        private static void PlayAppear(Vector3 position)
+        {
+            Vector3 ground = position;
+            ground.y = 0.05f;
+
+            Color smoke = BossVfx.Crimson;
+            smoke.a = 0.75f;
+
+            BossVfx.Puff(position + Vector3.up * 0.8f, smoke, 18, 0.6f, 0.5f, 0.5f);
+            BossVfx.Ring(ground, 0.2f, 0.1f, BossVfx.Violet, 7.5f, 0.28f);
+            BossVfx.Streak(position + Vector3.up * 0.1f, 2.4f, 0.35f, BossVfx.Violet, 0.25f);
+            BossVfx.Burst(position + Vector3.up * 0.8f, BossVfx.Violet, 16, 0.2f, 2.5f, 0.3f, 0.4f, true);
+            BossVfx.Flash(position + Vector3.up * 1.2f, BossVfx.Violet, 2f, 4f, 0.2f);
         }
 
         public void Tick(BossContext ctx)

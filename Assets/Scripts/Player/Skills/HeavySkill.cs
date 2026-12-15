@@ -10,11 +10,13 @@ public class HeavySkill : Skill
     [SerializeField] private float vulnerableBonus = 1.4f;
 
     private BossController boss;
+    private SkillVfx vfx;
 
     protected override void Awake()
     {
         base.Awake();
         boss = FindFirstObjectByType<BossController>();
+        vfx = GetComponent<SkillVfx>();
     }
 
     private void Reset()
@@ -37,12 +39,20 @@ public class HeavySkill : Skill
         if (windup > 0f)
         {
             Phase = SkillPhase.Windup;
+
+            if (vfx != null)
+                vfx.PlayHeavyCharge();
+
             yield return new WaitForSeconds(windup);
         }
 
         Phase = SkillPhase.Active;
 
-        TryHit();
+        bool vulnerableHit;
+        TryHit(out vulnerableHit);
+
+        if (vfx != null)
+            vfx.PlayHeavyRelease(vulnerableHit);
 
         if (active > 0f)
             yield return new WaitForSeconds(active);
@@ -56,26 +66,32 @@ public class HeavySkill : Skill
         UnlockMovement();
     }
 
-    private void TryHit()
+    private bool TryHit(out bool vulnerableHit)
     {
+        vulnerableHit = false;
+
         if (boss == null)
-            return;
+            return false;
 
         Vector3 to = boss.transform.position - transform.position;
         to.y = 0f;
 
         if (to.sqrMagnitude > range * range)
-            return;
+            return false;
 
         if (to.sqrMagnitude > 0.0001f &&
             Vector3.Dot(transform.forward, to.normalized) < frontDot)
-            return;
+            return false;
 
         float amount = damage;
 
         if (boss.IsVulnerable)
+        {
             amount *= vulnerableBonus;
+            vulnerableHit = true;
+        }
 
         boss.TakeDamage(amount);
+        return true;
     }
 }
