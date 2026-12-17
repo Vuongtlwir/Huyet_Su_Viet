@@ -1,8 +1,8 @@
 using System.Collections;
 using BossAI.Boss;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 public class GameManager : MonoBehaviour
 {
@@ -10,6 +10,10 @@ public class GameManager : MonoBehaviour
     [SerializeField] private BossController boss;
     [SerializeField] private GameObject gameOverPanel;
     [SerializeField] private GameObject winPanel;
+    [SerializeField] private Button gameOverReplayButton;
+    [SerializeField] private Button gameOverMenuButton;
+    [SerializeField] private Button winReplayButton;
+    [SerializeField] private Button winMenuButton;
     [SerializeField] private float inputLock = 0.5f;
 
     private CanvasGroup panelGroup;
@@ -28,6 +32,18 @@ public class GameManager : MonoBehaviour
 
         panelGroup = PreparePanel(gameOverPanel, false);
         winGroup = PreparePanel(winPanel, false);
+
+        if (gameOverReplayButton != null)
+            gameOverReplayButton.onClick.AddListener(Restart);
+
+        if (gameOverMenuButton != null)
+            gameOverMenuButton.onClick.AddListener(GoToMenu);
+
+        if (winReplayButton != null)
+            winReplayButton.onClick.AddListener(Restart);
+
+        if (winMenuButton != null)
+            winMenuButton.onClick.AddListener(GoToMenu);
 
         Debug.Log("[GameManager] player=" + (playerHealth != null) +
                   " boss=" + (boss != null) +
@@ -73,20 +89,35 @@ public class GameManager : MonoBehaviour
 
         if (timer > 0f)
         {
-            timer -= Time.deltaTime;
-            return;
+            timer -= Time.unscaledDeltaTime;
+
+            if (timer <= 0f)
+                EnableInput();
+        }
+    }
+
+    private void EnableInput()
+    {
+        if (gameOver && panelGroup != null)
+        {
+            panelGroup.interactable = true;
+            panelGroup.blocksRaycasts = true;
         }
 
-        Keyboard keyboard = Keyboard.current;
-
-        if (keyboard != null && keyboard.oKey.wasPressedThisFrame)
-            Restart();
+        if (victory && winGroup != null)
+        {
+            winGroup.interactable = true;
+            winGroup.blocksRaycasts = true;
+        }
     }
 
     private void TriggerGameOver()
     {
         gameOver = true;
         timer = inputLock;
+        Time.timeScale = 0f;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
 
         Debug.Log("[GameManager] Game over");
 
@@ -94,27 +125,36 @@ public class GameManager : MonoBehaviour
             boss.StopForGameOver();
 
         if (panelGroup != null)
-        {
             panelGroup.alpha = 1f;
-            panelGroup.blocksRaycasts = true;
-        }
     }
 
     private void TriggerVictory()
     {
         victory = true;
         timer = inputLock;
+        Time.timeScale = 0f;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
 
         Debug.Log("[GameManager] Victory");
 
         if (winGroup != null)
-        {
             winGroup.alpha = 1f;
-            winGroup.blocksRaycasts = true;
-        }
     }
 
     private void Restart()
+    {
+        StartMenu.SkipMenuOnce = true;
+        ReloadScene();
+    }
+
+    private void GoToMenu()
+    {
+        StartMenu.SkipMenuOnce = false;
+        ReloadScene();
+    }
+
+    private void ReloadScene()
     {
 #if UNITY_EDITOR
         UnityEditor.Selection.activeObject = null;

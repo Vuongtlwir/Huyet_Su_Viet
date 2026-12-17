@@ -3,6 +3,8 @@ using UnityEngine.UI;
 
 public class StartMenu : MonoBehaviour
 {
+    public static bool SkipMenuOnce;
+
     [SerializeField] private GameObject mainMenu;
     [SerializeField] private GameObject guidePanel;
     [SerializeField] private Button playButton;
@@ -29,6 +31,13 @@ public class StartMenu : MonoBehaviour
 
     private void Start()
     {
+        if (SkipMenuOnce)
+        {
+            SkipMenuOnce = false;
+            Play();
+            return;
+        }
+
         menuOpen = true;
         Time.timeScale = 0f;
 
