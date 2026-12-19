@@ -1,4 +1,6 @@
 using System.Collections;
+using BossAI.Boss;
+using BossAI.Core;
 using UnityEngine;
 
 public class MeleeWeapon : MonoBehaviour, IWeapon
@@ -54,6 +56,7 @@ public class MeleeWeapon : MonoBehaviour, IWeapon
         if (!IsReady)
             return;
 
+        EventBus.Publish(new AttackAttemptEvent { time = Time.time });
         StartCoroutine(AttackRoutine());
     }
 
@@ -96,8 +99,20 @@ public class MeleeWeapon : MonoBehaviour, IWeapon
 
             IDamageable target = hit.GetComponentInParent<IDamageable>();
 
-            if (target != null)
-                target.TakeDamage(damage);
+            if (target == null)
+                continue;
+
+            BossController boss = hit.GetComponentInParent<BossController>();
+
+            if (boss != null &&
+                !boss.IsDormant &&
+                !boss.IsDead &&
+                !boss.IsInvulnerable)
+            {
+                EventBus.Publish(new AttackHitEvent { time = Time.time });
+            }
+
+            target.TakeDamage(damage);
         }
     }
 

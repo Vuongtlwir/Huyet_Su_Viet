@@ -42,6 +42,12 @@ namespace BossAI.Boss
             ctx.currentPhase = nextPhase;
             ctx.phaseData = nextData;
 
+            EventBus.Publish(new BossPhaseEvent
+            {
+                time = ctx.time,
+                phase = (int)nextPhase
+            });
+
             ctx.controller.ResetCooldownsForNewPhase();
             ctx.isInvulnerable = false;
 

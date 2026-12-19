@@ -25,6 +25,9 @@ public class DashSkill : Skill
 
     protected override IEnumerator Execute()
     {
+        if (Animator != null)
+            Animator.PlayDash();
+
         Vector3 dir = ReadInputDirection();
 
         if (dir.sqrMagnitude < 0.0001f && Cc != null)

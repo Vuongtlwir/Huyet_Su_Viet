@@ -1,4 +1,5 @@
 using System;
+using BossAI.Core;
 using UnityEngine;
 
 public class PlayerHealth : MonoBehaviour, IDamageable
@@ -75,6 +76,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         {
             Action onSuccess = parrySuccess;
             CloseParryWindow();
+            EventBus.Publish(new ParrySuccessEvent { time = Time.time });
             onSuccess();
             return;
         }
@@ -83,6 +85,8 @@ public class PlayerHealth : MonoBehaviour, IDamageable
             return;
 
         CurrentHp -= amount;
+
+        EventBus.Publish(new PlayerDamagedEvent { time = Time.time });
 
         if (CurrentHp <= 0f)
         {

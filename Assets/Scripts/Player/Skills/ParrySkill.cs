@@ -28,6 +28,9 @@ public class ParrySkill : Skill
 
     protected override IEnumerator Execute()
     {
+        if (Animator != null)
+            Animator.PlayParry();
+
         parried = false;
 
         LockMovement();

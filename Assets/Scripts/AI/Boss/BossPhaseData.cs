@@ -84,7 +84,8 @@ namespace BossAI.Boss
         public int stormBolts = 3;
         public float stormTelegraph = 1f;
         public float stormBoltRadius = 1.5f;
-        public float stormDamagePercent = 0.15f;
+        public float stormDamagePercent = 0.10f;
+        public float stormDamageFlat = 5f;
         public float stormPredictTime = 1f;
         public float stormLateralSpread = 2f;
     }

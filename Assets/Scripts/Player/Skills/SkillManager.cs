@@ -1,8 +1,11 @@
+using BossAI.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 public class SkillManager : MonoBehaviour
 {
+    private const int ULTIMATE_SLOT_INDEX = 2;
+
     [SerializeField] private Skill[] slots = new Skill[3];
     [SerializeField] private Key[] slotKeys = { Key.Q, Key.E, Key.R };
 
@@ -78,7 +81,18 @@ public class SkillManager : MonoBehaviour
                 other.Cancel();
         }
 
-        return skill.TryActivate();
+        bool activated = skill.TryActivate();
+
+        if (activated)
+        {
+            EventBus.Publish(new PlayerSkillEvent
+            {
+                time = Time.time,
+                isUltimate = index == ULTIMATE_SLOT_INDEX
+            });
+        }
+
+        return activated;
     }
 
     private bool CanStart(int index)

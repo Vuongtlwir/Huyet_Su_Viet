@@ -29,6 +29,9 @@ public class HeavySkill : Skill
 
     protected override IEnumerator Execute()
     {
+        if (Animator != null)
+            Animator.PlayHeavy();
+
         LockMovement();
 
         if (boss == null)

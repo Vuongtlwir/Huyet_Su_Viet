@@ -1,3 +1,4 @@
+using BossAI.Core;
 using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -151,6 +152,8 @@ public class PlayerController : MonoBehaviour
 
         if (playerHealth != null)
             playerHealth.SetInvulnerable(dodgeInvulnerable);
+
+        BossAI.Core.EventBus.Publish(new PlayerDodgeEvent { time = Time.time });
     }
 
     public bool IsSprintingMode => isSprintingMode;

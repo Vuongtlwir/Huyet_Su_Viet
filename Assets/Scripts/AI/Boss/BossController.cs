@@ -12,6 +12,7 @@ namespace BossAI.Boss
         private const float DISTANCE_BAND_HYSTERESIS = 0.4f;
         private const float MIN_FACING_SQR = 0.0001f;
         private const float RECOVER_VULNERABLE_GRACE = 0.5f;
+        private const float ENRAGE_SEE_RANGE = 5f;
 
         private const float SKILL_RANGE_WEIGHT = 3f;
         private const float SKILL_SECOND_LAST_PENALTY = 2f;
@@ -157,6 +158,19 @@ namespace BossAI.Boss
 
             PlayAppearVfx();
 
+            PlayerHealth playerHealth = target != null
+                ? target.GetComponent<PlayerHealth>()
+                : null;
+
+            bool isMelee = playerHealth == null ||
+                           playerHealth.Class == CharacterClass.Melee;
+
+            EventBus.Publish(new BossFightStartedEvent
+            {
+                time = Time.time,
+                isMeleeClass = isMelee
+            });
+
             context.RequestState(
                 BossStateId.Chase,
                 BossTransitionPriority.Normal);
@@ -251,6 +265,14 @@ namespace BossAI.Boss
                 return;
 
             bool sees = perception != null && perception.CanSee(target);
+
+            if (!sees &&
+                context.currentPhase == BossPhase.Enrage &&
+                context.distanceToTarget < ENRAGE_SEE_RANGE)
+            {
+                sees = true;
+            }
+
             context.seesTarget = sees;
 
             if (!sees)
@@ -604,6 +626,7 @@ namespace BossAI.Boss
                 ctx.phaseData.stormTelegraph,
                 ctx.phaseData.stormBoltRadius,
                 ctx.phaseData.stormDamagePercent,
+                ctx.phaseData.stormDamageFlat,
                 ctx.phaseData.stormPredictTime,
                 ctx.phaseData.stormLateralSpread);
 
@@ -634,10 +657,23 @@ namespace BossAI.Boss
             if (context == null || context.isDead || context.isInvulnerable)
                 return;
 
+            bool wasVulnerable = IsVulnerable;
             float actual = context.health.TakeDamage(amount, context.currentPhase);
 
             if (actual > 0f)
+            {
+                EventBus.Publish(new BossHpEvent
+                {
+                    time = Time.time,
+                    maxHp = context.health.MaxHp,
+                    currentHp = context.health.CurrentHp
+                });
+
+                if (wasVulnerable)
+                    EventBus.Publish(new VulnerableHitEvent { time = Time.time });
+
                 AlertToTarget();
+            }
         }
 
         private void AlertToTarget()

@@ -7,6 +7,9 @@ public class PlayerAnimator : MonoBehaviour
     private static readonly int IS_SPRINTING = Animator.StringToHash("IsSprinting");
     private static readonly int ATTACK = Animator.StringToHash("Attack");
     private static readonly int DEATH = Animator.StringToHash("Death");
+    private static readonly int DASH_SKILL = Animator.StringToHash("DashSkill");
+    private static readonly int PARRY_SKILL = Animator.StringToHash("ParrySkill");
+    private static readonly int HEAVY_SKILL = Animator.StringToHash("HeavySkill");
     private static readonly int ATTACK_STATE = Animator.StringToHash("Armature|Sword_Attack");
     private const float MOVE_EPSILON_SQR = 0.01f;
     private const float ATTACK_ENTER_TIMEOUT = 0.5f;
@@ -104,6 +107,24 @@ public class PlayerAnimator : MonoBehaviour
 
         if (playerCombat != null)
             playerCombat.TryAttack();
+    }
+
+    public void PlayDash()
+    {
+        if (animator != null)
+            animator.SetTrigger(DASH_SKILL);
+    }
+
+    public void PlayParry()
+    {
+        if (animator != null)
+            animator.SetTrigger(PARRY_SKILL);
+    }
+
+    public void PlayHeavy()
+    {
+        if (animator != null)
+            animator.SetTrigger(HEAVY_SKILL);
     }
 
     public void PlayDeath()

@@ -14,6 +14,7 @@ namespace BossAI.Boss
         private float telegraph;
         private float boltRadius;
         private float damagePercent;
+        private float damageFlat;
         private float predictTime;
         private float lateralSpread;
 
@@ -32,6 +33,7 @@ namespace BossAI.Boss
             float telegraphTime,
             float boltHitRadius,
             float damageFraction,
+            float flatDamage,
             float predictionTime,
             float spread)
         {
@@ -49,6 +51,7 @@ namespace BossAI.Boss
             telegraph = Mathf.Max(0.01f, telegraphTime);
             boltRadius = Mathf.Max(0.01f, boltHitRadius);
             damagePercent = Mathf.Clamp01(damageFraction);
+            damageFlat = Mathf.Max(0f, flatDamage);
             predictTime = Mathf.Max(0f, predictionTime);
             lateralSpread = Mathf.Max(0f, spread);
 
@@ -280,9 +283,9 @@ namespace BossAI.Boss
                 if (offset.sqrMagnitude > boltRadius * boltRadius)
                     continue;
 
-                targetHealth.TakeDamage(
-                    targetHealth.CurrentHp * damagePercent,
-                    DamageKind.Area);
+                float amount = damageFlat + targetHealth.CurrentHp * damagePercent;
+
+                targetHealth.TakeDamage(amount, DamageKind.Area);
                 return;
             }
         }

@@ -33,6 +33,7 @@ public abstract class Skill : MonoBehaviour
     protected PlayerController Controller { get; private set; }
     protected PlayerHealth Health { get; private set; }
     protected CharacterController Cc { get; private set; }
+    protected PlayerAnimator Animator { get; private set; }
 
     protected virtual void Awake()
     {
@@ -40,6 +41,7 @@ public abstract class Skill : MonoBehaviour
         Health = GetComponent<PlayerHealth>();
         Cc = GetComponent<CharacterController>();
         manager = GetComponent<SkillManager>();
+        Animator = GetComponent<PlayerAnimator>();
     }
 
     private void Update()

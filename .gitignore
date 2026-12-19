@@ -50,11 +50,8 @@ crashlytics-build.properties
 # Repo này đẩng lên GitHub công khai → mọi tệp Mixamo thô đều bị chặn.
 # Import animation bằng cách: Assets > Import Package > chọn .unitypackage cục bộ.
 Assets/Art/Mixamo/
-*.fbx
 *.blend
-!Assets/Art/Kenney/**/*.fbx
-!Assets/Art/Quaternius/**/*.fbx
-!Assets/Animations/UAL/**/*.fbx
+# FBX: tất cả là Quaternius hoặc tự tạo (Blender/Tripo), không có file Mixamo → commit bình thường.
 
 # ===== Asset tải về (không commit) =====
 /Downloads/

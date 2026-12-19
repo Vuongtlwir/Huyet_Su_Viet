@@ -1,5 +1,8 @@
+using System;
 using System.Collections;
+using System.IO;
 using BossAI.Boss;
+using BossAI.Core;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -15,6 +18,9 @@ public class GameManager : MonoBehaviour
     [SerializeField] private Button winReplayButton;
     [SerializeField] private Button winMenuButton;
     [SerializeField] private float inputLock = 0.5f;
+
+    private static CombatRecord combatRecord;
+    private static string sessionLogPath;
 
     private CanvasGroup panelGroup;
     private CanvasGroup winGroup;
@@ -32,6 +38,17 @@ public class GameManager : MonoBehaviour
 
         panelGroup = PreparePanel(gameOverPanel, false);
         winGroup = PreparePanel(winPanel, false);
+
+        if (!StartMenu.SkipMenuOnce || combatRecord == null)
+        {
+            if (combatRecord != null)
+                combatRecord.Detach();
+
+            combatRecord = new CombatRecord();
+            BeginSessionLog();
+        }
+
+        combatRecord.Attach();
 
         if (gameOverReplayButton != null)
             gameOverReplayButton.onClick.AddListener(Restart);
@@ -70,6 +87,24 @@ public class GameManager : MonoBehaviour
 
     private void Update()
     {
+        bool inCombat =
+            boss != null &&
+            boss.HasAggro &&
+            boss.SeesTarget &&
+            !boss.IsDormant &&
+            !boss.IsDead &&
+            !gameOver &&
+            !victory &&
+            playerHealth != null &&
+            !playerHealth.IsDead;
+
+        EventBus.Publish(new CombatTickEvent
+        {
+            time = Time.time,
+            deltaTime = Time.deltaTime,
+            inCombat = inCombat
+        });
+
         if (!gameOver && !victory)
         {
             if (playerHealth != null && playerHealth.IsDead)
@@ -121,6 +156,14 @@ public class GameManager : MonoBehaviour
 
         Debug.Log("[GameManager] Game over");
 
+        EventBus.Publish(new BossFightEndedEvent
+        {
+            time = Time.time,
+            victory = false
+        });
+
+        LogLastRound();
+
         if (boss != null)
             boss.StopForGameOver();
 
@@ -138,8 +181,92 @@ public class GameManager : MonoBehaviour
 
         Debug.Log("[GameManager] Victory");
 
+        EventBus.Publish(new BossFightEndedEvent
+        {
+            time = Time.time,
+            victory = true
+        });
+
+        LogLastRound();
+
         if (winGroup != null)
             winGroup.alpha = 1f;
+    }
+
+    private void LogLastRound()
+    {
+        if (combatRecord == null || !combatRecord.HasRound)
+            return;
+
+        RoundStats stats = combatRecord.LastRound;
+
+        string line =
+            "[CombatRecord] round=" + combatRecord.RoundCount +
+            " victory=" + stats.victory +
+            " attempts=" + stats.attackAttempts +
+            " hits=" + stats.attackHits +
+            " dodges=" + stats.dodges +
+            " skills=" + stats.skillUses +
+            " parry=" + stats.parrySuccesses +
+            " vulnHits=" + stats.vulnerableHits +
+            " duration=" + stats.duration.ToString("F2") +
+            " combatTime=" + stats.combatTime.ToString("F2") +
+            " bossHpLost=" + stats.bossHpLostRatio.ToString("F2") +
+            " maxPhase=" + stats.maxPhase +
+            " usedUltimate=" + stats.usedUltimate +
+            " stalled=" + stats.stalled +
+            " engaged=" + stats.engaged;
+
+        Debug.Log(line);
+        AppendSessionLine(line);
+    }
+
+    private static void BeginSessionLog()
+    {
+        if (Application.platform == RuntimePlatform.WebGLPlayer)
+        {
+            sessionLogPath = null;
+            return;
+        }
+
+        try
+        {
+            string baseDir = Application.isEditor
+                ? Path.Combine(Path.GetDirectoryName(Application.dataPath) ?? ".", "CombatSessions")
+                : Path.Combine(Application.persistentDataPath, "CombatSessions");
+
+            Directory.CreateDirectory(baseDir);
+
+            string fileName = "combat_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".txt";
+            sessionLogPath = Path.Combine(baseDir, fileName);
+
+            File.WriteAllText(
+                sessionLogPath,
+                "# CombatSession " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + Environment.NewLine);
+
+            Debug.Log("[CombatRecord] session file: " + sessionLogPath);
+        }
+        catch (Exception ex)
+        {
+            sessionLogPath = null;
+            Debug.LogWarning("[CombatRecord] session log failed: " + ex.Message);
+        }
+    }
+
+    private static void AppendSessionLine(string line)
+    {
+        if (string.IsNullOrEmpty(sessionLogPath))
+            return;
+
+        try
+        {
+            File.AppendAllText(sessionLogPath, line + Environment.NewLine);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogWarning("[CombatRecord] session log failed: " + ex.Message);
+            sessionLogPath = null;
+        }
     }
 
     private void Restart()
