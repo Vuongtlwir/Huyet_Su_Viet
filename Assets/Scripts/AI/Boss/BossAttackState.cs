@@ -7,6 +7,7 @@ namespace BossAI.Boss
     {
         private const float COMBO_DISTANCE = 2.0f;
         private const float MELEE_ARC_HALF_DEGREES = 75f;
+        private const float DASH_DAMAGE_RADIUS = 4f;
 
         private readonly SkillManager skillManager = new SkillManager();
 
@@ -14,6 +15,9 @@ namespace BossAI.Boss
         private bool waveSpawned;
         private bool stormSpawned;
         private bool meleeDamageApplied;
+        private PlayerHealth targetHealth;
+        private float attackStartedAt;
+        private int escapedDodgeId;
         private Vector3 dashDirection;
         private float dashRemaining;
 
@@ -33,8 +37,11 @@ namespace BossAI.Boss
             waveSpawned = false;
             stormSpawned = false;
             meleeDamageApplied = false;
+            targetHealth = ctx.target != null ? ctx.target.GetComponentInParent<PlayerHealth>() : null;
+            attackStartedAt = Time.time;
+            escapedDodgeId = 0;
             ctx.lastActionWasTeleport = false;
-            ctx.nextAttackTime = ctx.time + ctx.phaseData.attackInterval;
+            ctx.nextAttackTime = ctx.time + ctx.controller.AttackInterval;
 
             BossSkillData skill = ctx.currentAttack;
             ctx.RecordSkillUse(skill.skillId);
@@ -90,6 +97,10 @@ namespace BossAI.Boss
             {
                 TryApplyMeleeDamage(ctx, skill);
             }
+            else if (escapedDodgeId != 0)
+            {
+                FinishMeleeCheck();
+            }
 
             if (skill.isWave &&
                 !waveSpawned &&
@@ -97,7 +108,7 @@ namespace BossAI.Boss
             {
                 waveSpawned = true;
                 ctx.nextWaveTime = ctx.time + skill.cooldown;
-                ctx.controller.SpawnWave(ctx, skill);
+                ctx.controller.SpawnWave(ctx, skill, attackStartedAt);
             }
 
             if (skill.isStorm &&
@@ -127,6 +138,8 @@ namespace BossAI.Boss
                     ctx.distanceToTarget <= COMBO_DISTANCE)
                 {
                     comboUsed = true;
+                    FinishMeleeCheck();
+                    attackStartedAt = Time.time;
                     meleeDamageApplied = false;
                     ctx.currentAttack = ctx.phaseData.attackC;
                     ctx.RecordSkillUse(ctx.currentAttack.skillId);
@@ -162,24 +175,25 @@ namespace BossAI.Boss
             ctx.animator.PlayAction(skill.clip, timeScale);
         }
 
-        private void TryApplyMeleeDamage(BossContext ctx, BossSkillData skill)
+        private void FinishMeleeCheck()
         {
-            if (ctx.distanceToTarget > skill.range)
-                return;
+            if (!meleeDamageApplied && targetHealth != null)
+                targetHealth.ConfirmSpatialDodge(escapedDodgeId);
+            escapedDodgeId = 0;
+        }
 
-            if (ctx.target == null)
-                return;
+        private bool InMeleeZone(BossContext ctx, BossSkillData skill, Vector3 position)
+        {
+            float radius = skill.isDash ? DASH_DAMAGE_RADIUS : skill.range;
+            if (Vector3.Distance(ctx.bossTransform.position, position) > radius)
+                return false;
 
-            if (!skill.isSweep &&
-                !skill.isDash &&
-                !skill.isWave &&
-                !skill.isStorm &&
-                ctx.bossTransform != null)
+            if (!skill.isSweep)
             {
-                Vector3 to = ctx.target.position - ctx.bossTransform.position;
+                Vector3 to = position - ctx.bossTransform.position;
                 to.y = 0f;
 
-                Vector3 forward = ctx.bossTransform.forward;
+                Vector3 forward = skill.isDash ? dashDirection : ctx.bossTransform.forward;
                 forward.y = 0f;
 
                 if (to.sqrMagnitude > 0.0001f &&
@@ -187,19 +201,27 @@ namespace BossAI.Boss
                     Vector3.Dot(forward.normalized, to.normalized) <
                     Mathf.Cos(MELEE_ARC_HALF_DEGREES * Mathf.Deg2Rad))
                 {
-                    return;
+                    return false;
                 }
             }
+            return true;
+        }
 
-            PlayerHealth health = ctx.target.GetComponent<PlayerHealth>();
-
-            if (health == null)
-                health = ctx.target.GetComponentInParent<PlayerHealth>();
-
-            if (health == null)
+        private void TryApplyMeleeDamage(BossContext ctx, BossSkillData skill)
+        {
+            if (ctx.target == null || targetHealth == null || ctx.bossTransform == null)
                 return;
 
-            health.TakeDamage(skill.damage, DamageKind.Melee);
+            if (!InMeleeZone(ctx, skill, ctx.target.position))
+            {
+                if (skill.damage > 0f && targetHealth.HasDodgeSince(attackStartedAt) &&
+                    InMeleeZone(ctx, skill, targetHealth.DodgeOrigin) &&
+                    !InMeleeZone(ctx, skill, targetHealth.DodgePosition))
+                    escapedDodgeId = targetHealth.DodgeId;
+                return;
+            }
+
+            targetHealth.TakeBossDamage(skill.damage, DamageKind.Melee);
             meleeDamageApplied = true;
         }
 

@@ -94,7 +94,7 @@ public class HeavySkill : Skill
             vulnerableHit = true;
         }
 
-        boss.TakeDamage(amount);
+        boss.TakeSkillDamage(amount);
         return true;
     }
 }

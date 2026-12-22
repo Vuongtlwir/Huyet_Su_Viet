@@ -45,7 +45,7 @@ public class DashSkill : Skill
         Phase = SkillPhase.Active;
 
         if (Health != null)
-            Health.SetInvulnerable(iframeTime);
+            Health.SetInvulnerable(iframeTime, fromDash: true);
 
         if (vfx != null)
             vfx.PlayDashTrail();
@@ -141,7 +141,7 @@ public class DashSkill : Skill
             Vector3.Dot(transform.forward, to.normalized) < slashFrontDot)
             return false;
 
-        boss.TakeDamage(slashDamage);
+        boss.TakeSkillDamage(slashDamage);
         return true;
     }
 }

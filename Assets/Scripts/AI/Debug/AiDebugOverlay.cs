@@ -76,7 +76,12 @@ namespace BossAI.AiDebug
                 "  |  Stunned: " + boss.IsStunned +
                 "  |  Vulnerable: " + boss.IsVulnerable +
                 "\nLKP: (" + lkp.x.ToString("0.0") + ", " +
-                lkp.z.ToString("0.0") + ")";
+                lkp.z.ToString("0.0") + ")" +
+                "\nTier: " + boss.ActiveTier + " (" + boss.TierSource + ")" +
+                "  |  EMA in: " + (boss.ScoreAtStart?.ToString("F4") ?? "-") +
+                "  |  Interval: " + boss.AttackInterval.ToString("F3") +
+                "  |  Reaction: " + boss.ReactionDelay.ToString("F3") +
+                "  |  Storm spread: " + boss.StormSpread.ToString("F2");
         }
 
         private void OnGUI()
@@ -84,7 +89,7 @@ namespace BossAI.AiDebug
             if (!visible || string.IsNullOrEmpty(labelText))
                 return;
 
-            GUI.Label(new Rect(10f, 10f, 640f, 80f), labelText);
+            GUI.Label(new Rect(10f, 10f, 900f, 100f), labelText);
         }
 
         private void OnDrawGizmos()

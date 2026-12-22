@@ -22,6 +22,11 @@ namespace BossAI.Boss
         private bool initialized;
         private bool fading;
         private bool built;
+        private PlayerHealth targetHealth;
+        private CharacterController playerCollider;
+        private BoxCollider waveBox;
+        private float attackStartedAt;
+        private int escapedDodgeId;
 
         private Transform waveVisual;
         private Transform coreVisual;
@@ -34,8 +39,15 @@ namespace BossAI.Boss
             Vector3 moveDirection,
             float moveSpeed,
             float hitDamage,
-            float travelDistance)
+            float travelDistance,
+            PlayerHealth target,
+            float attackStart)
         {
+            targetHealth = target;
+            playerCollider = target != null ? target.GetComponent<CharacterController>() : null;
+            waveBox = GetComponent<BoxCollider>();
+            attackStartedAt = attackStart;
+            escapedDodgeId = 0;
             direction = moveDirection.normalized;
             speed = moveSpeed;
             damage = hitDamage;
@@ -143,9 +155,44 @@ namespace BossAI.Boss
 
             transform.position += direction * step;
             traveled += step;
+            CheckSpatialDodge();
 
             if (traveled >= maxDistance)
                 BeginFade();
+        }
+
+        private bool OverlapsPlayerAt(Vector3 position)
+        {
+            return Physics.ComputePenetration(waveBox, transform.position, transform.rotation,
+                playerCollider, position, playerCollider.transform.rotation, out _, out _);
+        }
+
+        private void CheckSpatialDodge()
+        {
+            if (targetHealth == null || playerCollider == null || waveBox == null || damage <= 0f ||
+                !targetHealth.HasDodgeSince(attackStartedAt))
+                return;
+
+            Vector3 current = playerCollider.transform.position;
+            if (OverlapsPlayerAt(current) || OverlapsPlayerAt(targetHealth.DodgePosition))
+            {
+                escapedDodgeId = 0;
+                return;
+            }
+
+            if (OverlapsPlayerAt(targetHealth.DodgeOrigin))
+                escapedDodgeId = targetHealth.DodgeId;
+
+            if (escapedDodgeId == 0)
+                return;
+
+            float clearance = waveBox.bounds.extents.magnitude + playerCollider.bounds.extents.magnitude;
+            if (traveled >= maxDistance || Vector3.Dot(transform.position - current, direction) > clearance)
+            {
+                targetHealth.ConfirmSpatialDodge(escapedDodgeId);
+                escapedDodgeId = 0;
+                targetHealth = null;
+            }
         }
 
         private void BeginFade()
@@ -203,7 +250,7 @@ namespace BossAI.Boss
                 health = other.GetComponentInParent<PlayerHealth>();
 
             if (health != null)
-                health.TakeDamage(damage, DamageKind.Projectile);
+                health.TakeBossDamage(damage, DamageKind.Projectile);
 
             BossVfx.Burst(
                 transform.position + Vector3.up,

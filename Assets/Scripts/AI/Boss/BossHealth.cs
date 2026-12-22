@@ -4,19 +4,27 @@ namespace BossAI.Boss
 {
     public class BossHealth : MonoBehaviour
     {
-        [SerializeField] private float maxHp = 1000f;
+        [SerializeField] private float easyHp = 750f;
+        [SerializeField] private float normalHp = 750f;
+        [SerializeField] private float hardHp = 1000f;
         [SerializeField] private float phase1Threshold = 0.7f;
         [SerializeField] private float phase2Threshold = 0.4f;
 
-        public float MaxHp => maxHp;
+        public float MaxHp { get; private set; }
         public float CurrentHp { get; private set; }
 
         public float NormalizedHp =>
-            maxHp > 0f ? CurrentHp / maxHp : 0f;
+            MaxHp > 0f ? CurrentHp / MaxHp : 0f;
 
         private void Awake()
         {
-            CurrentHp = maxHp;
+            InitializeForTier(BossTier.Normal);
+        }
+
+        public void InitializeForTier(BossTier tier)
+        {
+            MaxHp = tier == BossTier.Easy ? easyHp : tier == BossTier.Hard ? hardHp : normalHp;
+            CurrentHp = MaxHp;
         }
 
         public float GetThreshold(BossPhase phase)
@@ -35,7 +43,7 @@ namespace BossAI.Boss
             if (amount <= 0f || CurrentHp <= 0f)
                 return 0f;
 
-            float minHp = maxHp * GetThreshold(phase);
+            float minHp = MaxHp * GetThreshold(phase);
             float actual = amount;
 
             if (CurrentHp - amount < minHp)

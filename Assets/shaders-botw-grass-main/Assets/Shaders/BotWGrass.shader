@@ -221,6 +221,20 @@
 			TessellationFactors patchConstantFunc(InputPatch<VertexInput, 3> patch)
 			{
 				TessellationFactors f;
+				float margin = _BladeHeightMax * (1.0 + _BendFlatten) + _BladeWidthMax
+					+ abs(_BladeBendDistance) + _BendStrength;
+				[unroll]
+				for (int side = 0; side < 4; ++side)
+				{
+					float4 plane = unity_CameraWorldClipPlanes[side];
+					if (dot(plane, patch[0].vertex) < -margin &&
+						dot(plane, patch[1].vertex) < -margin &&
+						dot(plane, patch[2].vertex) < -margin)
+					{
+						f.edge[0] = f.edge[1] = f.edge[2] = f.inside = 0.0;
+						return f;
+					}
+				}
 
 				f.edge[0] = tessellationEdgeFactor(patch[1], patch[2]);
 				f.edge[1] = tessellationEdgeFactor(patch[2], patch[0]);

@@ -3,6 +3,21 @@ using System;
 namespace BossAI.Boss
 {
     [Serializable]
+    public struct BossTimingProfile
+    {
+        [UnityEngine.Min(0.01f)] public float attackIntervalMultiplier;
+        [UnityEngine.Min(0.01f)] public float reactionMultiplier;
+        [UnityEngine.Min(0f)] public float stormSpreadMultiplier;
+
+        public BossTimingProfile(float interval, float reaction, float spread)
+        {
+            attackIntervalMultiplier = interval;
+            reactionMultiplier = reaction;
+            stormSpreadMultiplier = spread;
+        }
+    }
+
+    [Serializable]
     public class BossPhaseData
     {
         public BossPhase phase = BossPhase.Phase1;

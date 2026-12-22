@@ -10,7 +10,28 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     [SerializeField] private PlayerCombat playerCombat;
 
     private float maxHp;
-    private float invulnerableUntil;
+    private float dodgeUntil;
+    private float dodgeStartedAt;
+    public int DodgeId { get; private set; }
+    public Vector3 DodgeOrigin { get; private set; }
+    public Vector3 DodgePosition { get; private set; }
+
+    public bool HasDodgeSince(float attackStart)
+    {
+        return !IsDead && DodgeId != 0 && dodgeStartedAt >= attackStart && DodgePosition != DodgeOrigin;
+    }
+
+    public void TrackDodgePosition()
+    {
+        DodgePosition = transform.position;
+    }
+
+    public void ConfirmSpatialDodge(int id)
+    {
+        if (!IsDead && id != 0 && id == DodgeId)
+            EventBus.Publish(new DodgeSuccessEvent { spatial = true });
+    }
+    private float dashUntil;
     private float parryOpenUntil;
     private Action parrySuccess;
 
@@ -20,16 +41,24 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     public float NormalizedHp =>
         maxHp > 0f ? CurrentHp / maxHp : 0f;
     public bool IsDead { get; private set; }
-    public bool IsInvulnerable => Time.time < invulnerableUntil;
+    public bool IsInvulnerable => Time.time < dodgeUntil || Time.time < dashUntil;
     public bool IsParrying =>
         parrySuccess != null && Time.time < parryOpenUntil;
 
-    public void SetInvulnerable(float duration)
+    public void SetInvulnerable(float duration, bool fromDash = false)
     {
         if (duration <= 0f)
             return;
 
-        invulnerableUntil = Mathf.Max(invulnerableUntil, Time.time + duration);
+        if (fromDash)
+            dashUntil = Mathf.Max(dashUntil, Time.time + duration);
+        else
+        {
+            DodgeId++;
+            dodgeStartedAt = Time.time;
+            DodgeOrigin = DodgePosition = transform.position;
+            dodgeUntil = Mathf.Max(dodgeUntil, Time.time + duration);
+        }
     }
 
     public void OpenParryWindow(float duration, Action onSuccess)
@@ -64,10 +93,15 @@ public class PlayerHealth : MonoBehaviour, IDamageable
 
     public void TakeDamage(float amount)
     {
-        TakeDamage(amount, DamageKind.Area);
+        ApplyDamage(amount, DamageKind.Area, false);
     }
 
-    public void TakeDamage(float amount, DamageKind kind)
+    public void TakeBossDamage(float amount, DamageKind kind)
+    {
+        ApplyDamage(amount, kind, true);
+    }
+
+    private void ApplyDamage(float amount, DamageKind kind, bool fromBoss)
     {
         if (amount <= 0f || IsDead)
             return;
@@ -82,7 +116,13 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         }
 
         if (IsInvulnerable)
+        {
+            if (fromBoss && Time.time < dashUntil)
+                EventBus.Publish(new EffectiveSkillEvent());
+            else if (fromBoss)
+                EventBus.Publish(new DodgeSuccessEvent());
             return;
+        }
 
         CurrentHp -= amount;
 

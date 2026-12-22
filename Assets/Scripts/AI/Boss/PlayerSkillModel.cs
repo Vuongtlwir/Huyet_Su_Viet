@@ -2,22 +2,36 @@ using System;
 
 namespace BossAI.Boss
 {
+    public enum BossTier { Normal, Easy, Hard }
+
+    public static class BossDifficulty
+    {
+        public const float NORMAL_MIN = 0.40f;
+        public const float HARD_MIN = 0.70f;
+
+        public static BossTier ForNextFight(float? sessionScore)
+        {
+            if (sessionScore < NORMAL_MIN)
+                return BossTier.Easy;
+            if (sessionScore >= HARD_MIN)
+                return BossTier.Hard;
+            return BossTier.Normal;
+        }
+    }
+
     public class PlayerSkillModel
     {
         public const float WEIGHT_HIT = 0.20f;
-        public const float WEIGHT_PROGRESS = 0.20f;
-        public const float WEIGHT_ALIVE = 0.15f;
-        public const float WEIGHT_DODGE = 0.10f;
-        public const float WEIGHT_SKILL = 0.10f;
+        public const float WEIGHT_PROGRESS = 0.25f;
+        public const float WEIGHT_DODGE = 0.15f;
+        public const float WEIGHT_SKILL = 0.15f;
         public const float WEIGHT_REACTIVE = 0.25f;
         public const float WEIGHT_SUM =
-            WEIGHT_HIT + WEIGHT_PROGRESS + WEIGHT_ALIVE +
+            WEIGHT_HIT + WEIGHT_PROGRESS +
             WEIGHT_DODGE + WEIGHT_SKILL + WEIGHT_REACTIVE;
 
-        public const float DEFAULT_ALPHA = 0.3f;
-        public const float DODGE_RATE_TARGET = 0.3f;
-        public const float SKILL_RATE_TARGET = 0.12f;
-        public const float REACTIVE_RATE_TARGET = 0.15f;
+        public const float DEFAULT_ALPHA = 0.35f;
+        public const float REACTIVE_RATE_TARGET = 0.270181f;
 
         public const float SPEED_TARGET_SECONDS = 75f;
         public const float SPEED_BONUS_WEIGHT = 0.10f;
@@ -44,37 +58,36 @@ namespace BossAI.Boss
             this.alpha = alpha;
         }
 
+        private static float SuccessRatio(int successes, int attempts)
+        {
+            return attempts > 0 ? Clamp01((float)successes / attempts) : 0f;
+        }
+
+        private static float NormalizeRate(int count, float duration, float halfScoreRate)
+        {
+            if (duration <= 0f || count <= 0)
+                return 0f;
+
+            float rate = count / duration;
+            return rate / (rate + halfScoreRate);
+        }
+
         public static float ComputeRoundScore(RoundStats round)
         {
-            float hit = round.attackAttempts > 0
-                ? Clamp01((float)round.attackHits / round.attackAttempts)
-                : 0f;
+            float hit = SuccessRatio(round.attackHits, round.attackAttempts);
 
             float progress = round.victory
                 ? 1f
                 : Clamp01(round.bossHpLostRatio);
 
-            float alive = round.victory ? 1f : 0f;
-
-            float combatTime = round.combatTime > 0f ? round.combatTime : 0f;
-
-            float dodge = combatTime > 0f
-                ? Clamp01((round.dodges / combatTime) / DODGE_RATE_TARGET)
-                : 0f;
-
-            float skill = combatTime > 0f
-                ? Clamp01((round.skillUses / combatTime) / SKILL_RATE_TARGET)
-                : 0f;
-
+            float dodge = SuccessRatio(round.successfulDodges, round.dodges);
+            float skill = SuccessRatio(round.effectiveSkills, round.skillUses);
             int reactiveCount = round.parrySuccesses + round.vulnerableHits;
-            float reactive = combatTime > 0f
-                ? Clamp01((reactiveCount / combatTime) / REACTIVE_RATE_TARGET)
-                : 0f;
+            float reactive = NormalizeRate(reactiveCount, round.duration, REACTIVE_RATE_TARGET);
 
             float weighted =
                 WEIGHT_HIT * hit +
                 WEIGHT_PROGRESS * progress +
-                WEIGHT_ALIVE * alive +
                 WEIGHT_DODGE * dodge +
                 WEIGHT_SKILL * skill +
                 WEIGHT_REACTIVE * reactive;
@@ -96,7 +109,7 @@ namespace BossAI.Boss
 
         public float Update(RoundStats round)
         {
-            if (round.stalled || !round.engaged)
+            if (!round.engaged)
             {
                 SkippedRounds++;
                 return Score;

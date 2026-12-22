@@ -1,4 +1,3 @@
-using BossAI.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -81,18 +80,7 @@ public class SkillManager : MonoBehaviour
                 other.Cancel();
         }
 
-        bool activated = skill.TryActivate();
-
-        if (activated)
-        {
-            EventBus.Publish(new PlayerSkillEvent
-            {
-                time = Time.time,
-                isUltimate = index == ULTIMATE_SLOT_INDEX
-            });
-        }
-
-        return activated;
+        return skill.TryActivate(index == ULTIMATE_SLOT_INDEX);
     }
 
     private bool CanStart(int index)

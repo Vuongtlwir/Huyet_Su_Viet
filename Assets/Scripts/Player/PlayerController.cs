@@ -13,7 +13,6 @@ public class PlayerController : MonoBehaviour
     private float sprintSpeed;
     private float maxStamina;
     private float staminaRegenPerSecond;
-    private float turnSpeed;
     private float gravity;
     private float dodgeDistance;
     private float dodgeDuration;
@@ -46,7 +45,6 @@ public class PlayerController : MonoBehaviour
         sprintSpeed = stats.SprintSpeed;
         maxStamina = BalanceConfig.Player.MaxStamina;
         staminaRegenPerSecond = BalanceConfig.Player.StaminaRegenPerSecond;
-        turnSpeed = BalanceConfig.Player.TurnSpeed;
         gravity = BalanceConfig.Player.Gravity;
         dodgeDistance = BalanceConfig.Player.DodgeDistance;
         dodgeDuration = Mathf.Max(0.01f, BalanceConfig.Player.DodgeDuration);
@@ -77,7 +75,10 @@ public class PlayerController : MonoBehaviour
         verticalVelocity += gravity * Time.deltaTime;
 
         Vector3 camF = Vector3.ProjectOnPlane(cam.forward, Vector3.up).normalized;
-        Vector3 camR = Vector3.ProjectOnPlane(cam.right, Vector3.up).normalized;
+        if (camF == Vector3.zero)
+            camF = transform.forward;
+        transform.rotation = Quaternion.LookRotation(camF, Vector3.up);
+        Vector3 camR = Vector3.Cross(Vector3.up, camF);
         Vector3 move = camF * movementY + camR * movementX;
 
         if (playerAnimator != null && playerAnimator.IsAttacking) move = Vector3.zero;
@@ -99,6 +100,8 @@ public class PlayerController : MonoBehaviour
             float dodgeSpeed = dodgeDistance / dodgeDuration;
 
             cc.Move((dodgeDirection * dodgeSpeed + Vector3.up * verticalVelocity) * Time.deltaTime);
+            if (playerHealth != null)
+                playerHealth.TrackDodgePosition();
 
             RegenStamina();
             return;
@@ -107,9 +110,6 @@ public class PlayerController : MonoBehaviour
         RegenStamina();
 
         float currentSpeed = isSprintingMode ? sprintSpeed : speed;
-
-        if (move.sqrMagnitude > 0.001f)
-            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(move), turnSpeed * Time.deltaTime);
 
         cc.Move((move * currentSpeed + Vector3.up * verticalVelocity) * Time.deltaTime);
     }
@@ -147,8 +147,6 @@ public class PlayerController : MonoBehaviour
         dodgeTimer = dodgeDuration;
         CurrentStamina -= dodgeStaminaCost;
         regenDelayTimer = dodgeRegenDelay;
-
-        transform.rotation = Quaternion.LookRotation(dir, Vector3.up);
 
         if (playerHealth != null)
             playerHealth.SetInvulnerable(dodgeInvulnerable);

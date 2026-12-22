@@ -76,6 +76,9 @@ namespace BossAI.Core
         public float time;
     }
 
+    public struct DodgeSuccessEvent { public bool spatial; }
+    public struct EffectiveSkillEvent { }
+
     public struct PlayerDodgeEvent
     {
         public float time;

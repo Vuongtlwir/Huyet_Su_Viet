@@ -102,7 +102,7 @@ namespace BossAI.Boss
                 if (!reactionArmed)
                 {
                     reactionArmed = true;
-                    reactionTimer = data.idleReactionDelay;
+                    reactionTimer = ctx.controller.ReactionDelay;
                 }
 
                 reactionTimer -= ctx.deltaTime;

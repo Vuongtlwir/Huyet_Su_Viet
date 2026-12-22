@@ -50,7 +50,7 @@ public abstract class Skill : MonoBehaviour
             cooldownTimer -= Time.deltaTime;
     }
 
-    public bool TryActivate()
+    public bool TryActivate(bool isUltimate = false)
     {
         if (!IsReady)
             return false;
@@ -58,6 +58,11 @@ public abstract class Skill : MonoBehaviour
         if (Health != null && Health.IsDead)
             return false;
 
+        BossAI.Core.EventBus.Publish(new BossAI.Core.PlayerSkillEvent
+        {
+            time = Time.time,
+            isUltimate = isUltimate
+        });
         StartCoroutine(Run());
         return true;
     }

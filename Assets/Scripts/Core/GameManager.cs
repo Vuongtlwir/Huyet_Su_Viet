@@ -20,6 +20,7 @@ public class GameManager : MonoBehaviour
     [SerializeField] private float inputLock = 0.5f;
 
     private static CombatRecord combatRecord;
+    public static float? SessionScore => combatRecord?.SessionScore;
     private static string sessionLogPath;
 
     private CanvasGroup panelGroup;
@@ -199,6 +200,7 @@ public class GameManager : MonoBehaviour
             return;
 
         RoundStats stats = combatRecord.LastRound;
+        string ema = combatRecord.SessionScore?.ToString("F4") ?? "pending";
 
         string line =
             "[CombatRecord] round=" + combatRecord.RoundCount +
@@ -206,7 +208,10 @@ public class GameManager : MonoBehaviour
             " attempts=" + stats.attackAttempts +
             " hits=" + stats.attackHits +
             " dodges=" + stats.dodges +
+            " successfulDodges=" + stats.successfulDodges +
+            " spatialDodges=" + stats.spatialDodges +
             " skills=" + stats.skillUses +
+            " effectiveSkills=" + stats.effectiveSkills +
             " parry=" + stats.parrySuccesses +
             " vulnHits=" + stats.vulnerableHits +
             " duration=" + stats.duration.ToString("F2") +
@@ -214,8 +219,15 @@ public class GameManager : MonoBehaviour
             " bossHpLost=" + stats.bossHpLostRatio.ToString("F2") +
             " maxPhase=" + stats.maxPhase +
             " usedUltimate=" + stats.usedUltimate +
-            " stalled=" + stats.stalled +
-            " engaged=" + stats.engaged;
+            " engaged=" + stats.engaged +
+            " roundScore=" + (stats.engaged
+                ? PlayerSkillModel.ComputeRoundScore(stats).ToString("F4")
+                : "skipped") +
+            " ema=" + ema;
+
+        if (boss != null)
+            line += " tier=" + boss.ActiveTier + " tierSource=" + boss.TierSource +
+                    " emaBefore=" + (boss.ScoreAtStart?.ToString("F4") ?? "none");
 
         Debug.Log(line);
         AppendSessionLine(line);

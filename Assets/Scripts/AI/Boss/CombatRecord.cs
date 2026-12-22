@@ -8,7 +8,10 @@ namespace BossAI.Boss
         public int attackAttempts;
         public int attackHits;
         public int dodges;
+        public int successfulDodges;
+        public int spatialDodges;
         public int skillUses;
+        public int effectiveSkills;
         public int parrySuccesses;
         public int vulnerableHits;
         public float duration;
@@ -16,38 +19,40 @@ namespace BossAI.Boss
         public float bossHpLostRatio;
         public bool victory;
         public bool usedUltimate;
-        public bool stalled;
         public bool engaged;
         public int maxPhase;
     }
 
     public class CombatRecord
     {
-        public const float MAX_OUT_OF_COMBAT_STREAK = 10f;
-        public const float MAX_ROUND_SECONDS = 180f;
         public const int MAX_PHASE = 3;
 
         private readonly List<RoundStats> rounds = new List<RoundStats>();
+        private readonly PlayerSkillModel skillModel = new PlayerSkillModel();
 
         private bool attached;
         private bool fightActive;
         private float fightStartTime;
         private float combatTime;
-        private float outOfCombatStreak;
         private float bossHpLostRatio;
-        private bool stalled;
         private bool engaged;
         private int maxPhase;
         private int attackAttempts;
         private int attackHits;
         private int dodges;
+        private int successfulDodges;
+        private int spatialDodges;
+        private bool pendingDodge;
         private int skillUses;
+        private int effectiveSkills;
+        private bool pendingSkill;
         private int parrySuccesses;
         private int vulnerableHits;
         private bool usedUltimate;
 
         public IReadOnlyList<RoundStats> Rounds => rounds;
         public int RoundCount => rounds.Count;
+        public float? SessionScore => skillModel.HasScore ? skillModel.Score : (float?)null;
         public bool HasRound { get; private set; }
         public RoundStats LastRound { get; private set; }
 
@@ -64,6 +69,8 @@ namespace BossAI.Boss
             EventBus.Subscribe<AttackHitEvent>(OnAttackHit);
             EventBus.Subscribe<PlayerDodgeEvent>(OnDodge);
             EventBus.Subscribe<PlayerSkillEvent>(OnSkill);
+            EventBus.Subscribe<DodgeSuccessEvent>(OnDodgeSuccess);
+            EventBus.Subscribe<EffectiveSkillEvent>(OnEffectiveSkill);
             EventBus.Subscribe<PlayerDamagedEvent>(OnPlayerDamaged);
             EventBus.Subscribe<CombatTickEvent>(OnCombatTick);
             EventBus.Subscribe<BossPhaseEvent>(OnBossPhase);
@@ -85,6 +92,8 @@ namespace BossAI.Boss
             EventBus.Unsubscribe<AttackHitEvent>(OnAttackHit);
             EventBus.Unsubscribe<PlayerDodgeEvent>(OnDodge);
             EventBus.Unsubscribe<PlayerSkillEvent>(OnSkill);
+            EventBus.Unsubscribe<DodgeSuccessEvent>(OnDodgeSuccess);
+            EventBus.Unsubscribe<EffectiveSkillEvent>(OnEffectiveSkill);
             EventBus.Unsubscribe<PlayerDamagedEvent>(OnPlayerDamaged);
             EventBus.Unsubscribe<CombatTickEvent>(OnCombatTick);
             EventBus.Unsubscribe<BossPhaseEvent>(OnBossPhase);
@@ -96,6 +105,7 @@ namespace BossAI.Boss
         public void Clear()
         {
             rounds.Clear();
+            skillModel.Reset();
             HasRound = false;
             LastRound = default;
             ResetRound();
@@ -105,6 +115,7 @@ namespace BossAI.Boss
         private void OnFightStarted(BossFightStartedEvent evt)
         {
             ResetRound();
+            HasRound = false;
 
             fightActive = evt.isMeleeClass;
             fightStartTime = evt.time;
@@ -127,7 +138,10 @@ namespace BossAI.Boss
                 attackAttempts = attackAttempts,
                 attackHits = attackHits,
                 dodges = dodges,
+                successfulDodges = successfulDodges,
+                spatialDodges = spatialDodges,
                 skillUses = skillUses,
+                effectiveSkills = effectiveSkills,
                 parrySuccesses = parrySuccesses,
                 vulnerableHits = vulnerableHits,
                 duration = duration,
@@ -135,12 +149,12 @@ namespace BossAI.Boss
                 bossHpLostRatio = bossHpLostRatio,
                 victory = evt.victory,
                 usedUltimate = usedUltimate,
-                stalled = stalled || duration > MAX_ROUND_SECONDS,
                 engaged = engaged,
                 maxPhase = maxPhase
             };
 
             rounds.Add(stats);
+            skillModel.Update(stats);
             LastRound = stats;
             HasRound = true;
         }
@@ -168,6 +182,18 @@ namespace BossAI.Boss
                 return;
 
             dodges++;
+            pendingDodge = true;
+        }
+
+        private void OnDodgeSuccess(DodgeSuccessEvent evt)
+        {
+            if (!fightActive || !pendingDodge)
+                return;
+
+            pendingDodge = false;
+            successfulDodges++;
+            if (evt.spatial)
+                spatialDodges++;
         }
 
         private void OnSkill(PlayerSkillEvent evt)
@@ -176,9 +202,20 @@ namespace BossAI.Boss
                 return;
 
             skillUses++;
+            pendingSkill = true;
 
             if (evt.isUltimate)
                 usedUltimate = true;
+        }
+
+        private void OnEffectiveSkill(EffectiveSkillEvent evt)
+        {
+            if (!fightActive || !pendingSkill)
+                return;
+
+            pendingSkill = false;
+            effectiveSkills++;
+            engaged = true;
         }
 
         private void OnPlayerDamaged(PlayerDamagedEvent evt)
@@ -195,16 +232,7 @@ namespace BossAI.Boss
                 return;
 
             if (evt.inCombat)
-            {
                 combatTime += evt.deltaTime;
-                outOfCombatStreak = 0f;
-                return;
-            }
-
-            outOfCombatStreak += evt.deltaTime;
-
-            if (outOfCombatStreak > MAX_OUT_OF_COMBAT_STREAK)
-                stalled = true;
         }
 
         private void OnBossPhase(BossPhaseEvent evt)
@@ -245,6 +273,7 @@ namespace BossAI.Boss
                 return;
 
             parrySuccesses++;
+            OnEffectiveSkill(new EffectiveSkillEvent());
         }
 
         private void OnVulnerableHit(VulnerableHitEvent evt)
@@ -258,15 +287,18 @@ namespace BossAI.Boss
         private void ResetRound()
         {
             combatTime = 0f;
-            outOfCombatStreak = 0f;
             bossHpLostRatio = 0f;
-            stalled = false;
             engaged = false;
             maxPhase = 1;
             attackAttempts = 0;
             attackHits = 0;
             dodges = 0;
+            successfulDodges = 0;
+            spatialDodges = 0;
+            pendingDodge = false;
             skillUses = 0;
+            effectiveSkills = 0;
+            pendingSkill = false;
             parrySuccesses = 0;
             vulnerableHits = 0;
             usedUltimate = false;

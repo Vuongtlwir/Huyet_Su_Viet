@@ -29,6 +29,12 @@ namespace BossAI.Boss
         [SerializeField] private EnemyPerception perception;
         [SerializeField] private float detectConfirmTime = 0.5f;
 
+        [Header("Boss difficulty")]
+        [SerializeField] private bool enableDda = true;
+        [SerializeField] private BossTier fixedTier = BossTier.Normal;
+        [SerializeField] private BossTimingProfile easy = new BossTimingProfile(1.25f, 1.30f, 1.25f);
+        [SerializeField] private BossTimingProfile hard = new BossTimingProfile(0.80f, 0.75f, 0.60f);
+
         [Header("VFX")]
         [SerializeField] private Material vfxAdditiveMaterial;
         [SerializeField] private Material vfxAlphaMaterial;
@@ -44,6 +50,26 @@ namespace BossAI.Boss
         private EnemyPathAgent pathAgent;
         private float seenTimer;
         private float vulnerableUntil;
+
+        private static readonly BossTimingProfile NormalTiming = new BossTimingProfile(1f, 1f, 1f);
+        private BossTimingProfile timing = NormalTiming;
+        public BossTier ActiveTier { get; private set; } = BossTier.Normal;
+        public string TierSource { get; private set; } = "pending";
+        public float? ScoreAtStart { get; private set; }
+        public float AttackInterval => (context?.phaseData?.attackInterval ?? 0f) * timing.attackIntervalMultiplier;
+        public float ReactionDelay => (context?.phaseData?.idleReactionDelay ?? 0f) * timing.reactionMultiplier;
+        public float StormSpread => (context?.phaseData?.stormLateralSpread ?? 0f) * timing.stormSpreadMultiplier;
+
+        public float RecoveryTime(float baseSeconds) => baseSeconds * timing.attackIntervalMultiplier;
+
+        private void ConfigureFight(bool isMelee)
+        {
+            ScoreAtStart = isMelee ? GameManager.SessionScore : null;
+            ActiveTier = enableDda ? BossDifficulty.ForNextFight(ScoreAtStart) : fixedTier;
+            TierSource = !enableDda ? "fixed" : ScoreAtStart.HasValue ? "ema" : "default";
+
+            timing = ActiveTier == BossTier.Easy ? easy : ActiveTier == BossTier.Hard ? hard : NormalTiming;
+        }
 
         public string CurrentStateName =>
             fsm != null ? fsm.CurrentStateName : "None";
@@ -165,6 +191,8 @@ namespace BossAI.Boss
             bool isMelee = playerHealth == null ||
                            playerHealth.Class == CharacterClass.Melee;
 
+            ConfigureFight(isMelee);
+            context.health.InitializeForTier(ActiveTier);
             EventBus.Publish(new BossFightStartedEvent
             {
                 time = Time.time,
@@ -548,7 +576,7 @@ namespace BossAI.Boss
             context.lastActionWasTeleport = false;
         }
 
-        public void SpawnWave(BossContext ctx, BossSkillData skill)
+        public void SpawnWave(BossContext ctx, BossSkillData skill, float attackStartedAt)
         {
             if (wavePrefab == null || ctx == null || skill == null)
                 return;
@@ -601,7 +629,9 @@ namespace BossAI.Boss
                 launchDirection,
                 skill.waveSpeed,
                 skill.damage,
-                skill.waveMaxDistance);
+                skill.waveMaxDistance,
+                ctx.target != null ? ctx.target.GetComponentInParent<PlayerHealth>() : null,
+                attackStartedAt);
         }
 
         public void SpawnStorm(BossContext ctx, BossSkillData skill)
@@ -628,7 +658,7 @@ namespace BossAI.Boss
                 ctx.phaseData.stormDamagePercent,
                 ctx.phaseData.stormDamageFlat,
                 ctx.phaseData.stormPredictTime,
-                ctx.phaseData.stormLateralSpread);
+                StormSpread);
 
             ctx.hasActiveStorm = true;
             ctx.activeStorm = storm;
@@ -654,6 +684,16 @@ namespace BossAI.Boss
 
         public void TakeDamage(float amount)
         {
+            ApplyDamage(amount, false);
+        }
+
+        public void TakeSkillDamage(float amount)
+        {
+            ApplyDamage(amount, true);
+        }
+
+        private void ApplyDamage(float amount, bool fromSkill)
+        {
             if (context == null || context.isDead || context.isInvulnerable)
                 return;
 
@@ -662,6 +702,9 @@ namespace BossAI.Boss
 
             if (actual > 0f)
             {
+                if (fromSkill)
+                    EventBus.Publish(new EffectiveSkillEvent());
+
                 EventBus.Publish(new BossHpEvent
                 {
                     time = Time.time,

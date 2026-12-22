@@ -5,6 +5,7 @@ using UnityEngine.UI;
 
 public class Hud : MonoBehaviour
 {
+    [SerializeField] private GameObject aimDot;
     [SerializeField] private PlayerHealth playerHealth;
     [SerializeField] private BossHealth bossHealth;
     [SerializeField] private PlayerController playerController;
@@ -43,6 +44,10 @@ public class Hud : MonoBehaviour
 
     private void Update()
     {
+        bool aiming = playerHealth != null && !playerHealth.IsDead && Time.timeScale > 0f;
+        if (aimDot != null && aimDot.activeSelf != aiming)
+            aimDot.SetActive(aiming);
+
         float playerHp = playerHealth != null ? playerHealth.NormalizedHp : 1f;
         float bossHp = bossHealth != null ? bossHealth.NormalizedHp : 1f;
 

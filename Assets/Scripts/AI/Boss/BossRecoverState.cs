@@ -14,9 +14,9 @@ namespace BossAI.Boss
 
             BossSkillData attack = ctx.currentAttack;
 
-            timer = attack != null
+            timer = ctx.controller.RecoveryTime(attack != null
                 ? attack.recover
-                : ctx.phaseData.recoverFallback;
+                : ctx.phaseData.recoverFallback);
         }
 
         public void Tick(BossContext ctx)

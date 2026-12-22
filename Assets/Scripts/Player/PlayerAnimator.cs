@@ -4,6 +4,8 @@ using UnityEngine.InputSystem;
 public class PlayerAnimator : MonoBehaviour
 {
     private static readonly int IS_MOVING = Animator.StringToHash("IsMoving");
+    private static readonly int MOVE_X = Animator.StringToHash("MoveX");
+    private static readonly int MOVE_Y = Animator.StringToHash("MoveY");
     private static readonly int IS_SPRINTING = Animator.StringToHash("IsSprinting");
     private static readonly int ATTACK = Animator.StringToHash("Attack");
     private static readonly int DEATH = Animator.StringToHash("Death");
@@ -12,6 +14,7 @@ public class PlayerAnimator : MonoBehaviour
     private static readonly int HEAVY_SKILL = Animator.StringToHash("HeavySkill");
     private static readonly int ATTACK_STATE = Animator.StringToHash("Armature|Sword_Attack");
     private const float MOVE_EPSILON_SQR = 0.01f;
+    private const float DIRECTION_DAMP_TIME = 0.065f;
     private const float ATTACK_ENTER_TIMEOUT = 0.5f;
 
     [SerializeField] private Animator animator;
@@ -51,6 +54,8 @@ public class PlayerAnimator : MonoBehaviour
 
         if (isDead)
         {
+            animator.SetFloat(MOVE_X, 0f);
+            animator.SetFloat(MOVE_Y, 0f);
             animator.SetBool(IS_MOVING, false);
             animator.SetBool(IS_SPRINTING, false);
             return;
@@ -63,6 +68,13 @@ public class PlayerAnimator : MonoBehaviour
         Vector3 velocity = cc.velocity;
         velocity.y = 0f;
         bool isMoving = velocity.sqrMagnitude > MOVE_EPSILON_SQR;
+        if (isMoving)
+        {
+            Vector3 localDirection = transform.InverseTransformDirection(velocity.normalized);
+            float damping = animator.GetBool(IS_MOVING) ? DIRECTION_DAMP_TIME : 0f;
+            animator.SetFloat(MOVE_X, localDirection.x, damping, Time.deltaTime);
+            animator.SetFloat(MOVE_Y, localDirection.z, damping, Time.deltaTime);
+        }
 
         // Chỉ kích hoạt animation Sprint khi nhân vật đang di chuyển VÀ đang ở chế độ Chạy
         bool isSprinting = isMoving && (playerController != null && playerController.IsSprintingMode);

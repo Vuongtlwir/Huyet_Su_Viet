@@ -12,6 +12,7 @@ namespace BossAI.Boss
         private int volleys;
         private int bolts;
         private float telegraph;
+        private float telegraphStartedAt;
         private float boltRadius;
         private float damagePercent;
         private float damageFlat;
@@ -146,6 +147,7 @@ namespace BossAI.Boss
 
         private void ShowTelegraphs()
         {
+            telegraphStartedAt = Time.time;
             ClearTelegraphs();
 
             if (BossVfx.Additive == null)
@@ -273,21 +275,24 @@ namespace BossAI.Boss
             if (targetHealth == null || target == null)
                 return;
 
-            Vector3 position = target.position;
+            float amount = damageFlat + targetHealth.CurrentHp * damagePercent;
+            if (InsideStrike(target.position))
+                targetHealth.TakeBossDamage(amount, DamageKind.Area);
+            else if (amount > 0f && targetHealth.HasDodgeSince(telegraphStartedAt) &&
+                     InsideStrike(targetHealth.DodgeOrigin) && !InsideStrike(targetHealth.DodgePosition))
+                targetHealth.ConfirmSpatialDodge(targetHealth.DodgeId);
+        }
 
+        private bool InsideStrike(Vector3 position)
+        {
             for (int i = 0; i < boltPositions.Length; i++)
             {
                 Vector3 offset = boltPositions[i] - position;
                 offset.y = 0f;
-
-                if (offset.sqrMagnitude > boltRadius * boltRadius)
-                    continue;
-
-                float amount = damageFlat + targetHealth.CurrentHp * damagePercent;
-
-                targetHealth.TakeDamage(amount, DamageKind.Area);
-                return;
+                if (offset.sqrMagnitude <= boltRadius * boltRadius)
+                    return true;
             }
+            return false;
         }
 
         private void Finish()
