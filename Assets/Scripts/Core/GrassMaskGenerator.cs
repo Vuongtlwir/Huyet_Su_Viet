@@ -194,58 +194,24 @@ public void GenerateMask()
         }
     }
 
-    int visibleCount = ApplyToMaterial(ground);
-
-    Debug.Log($"GrassMaskGenerator: {resolution}x{resolution} | Xóa cỏ thành công tại các vị trí vật cản!", this);
+    ApplyToMaterial(ground);
 }
 
     private bool Validate()
     {
-        if (grassMaterial == null)
-        {
-            Debug.LogError("GrassMaskGenerator: chưa gán material (Grass_Green).", this);
-            return false;
-        }
-
-        if (!grassMaterial.HasProperty(maskPropertyName))
-        {
-            Debug.LogError("GrassMaskGenerator: material không có property '" + maskPropertyName + "'.", this);
-            return false;
-        }
-
-        if (groundLayers.value == 0)
-        {
-            Debug.LogError("GrassMaskGenerator: groundLayers rỗng — không biết lớp nào là mặt đất.", this);
-            return false;
-        }
-
-        if (arenaSize.x <= 0f || arenaSize.y <= 0f)
-        {
-            Debug.LogError("GrassMaskGenerator: arenaSize phải > 0.", this);
-            return false;
-        }
-
-        return true;
+        return grassMaterial != null &&
+               grassMaterial.HasProperty(maskPropertyName) &&
+               groundLayers.value != 0 &&
+               arenaSize.x > 0f && arenaSize.y > 0f;
     }
 
-    private int ApplyToMaterial(bool[] ground)
+    private void ApplyToMaterial(bool[] ground)
     {
         int pixelCount = ground.Length;
         Color32[] pixels = new Color32[pixelCount];
-        int visibleCount = 0;
 
         for (int i = 0; i < pixelCount; i++)
-        {
-            if (ground[i])
-            {
-                pixels[i] = Color.white;
-                visibleCount++;
-            }
-            else
-            {
-                pixels[i] = Color.black;
-            }
-        }
+            pixels[i] = ground[i] ? Color.white : Color.black;
 
         ReleaseTexture();
 
@@ -258,8 +224,6 @@ public void GenerateMask()
         maskTexture.Apply(false, false);
 
         grassMaterial.SetTexture(maskPropertyId, maskTexture);
-
-        return visibleCount;
     }
 
     private static bool[] Dilate(bool[] source, int size, int radius, bool value)

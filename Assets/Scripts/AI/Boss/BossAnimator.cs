@@ -42,7 +42,6 @@ namespace BossAI.Boss
 
             if (animator == null)
             {
-                Debug.LogWarning("BossAnimator: thiếu Animator", this);
                 enabled = false;
                 return;
             }

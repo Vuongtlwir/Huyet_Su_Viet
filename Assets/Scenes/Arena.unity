@@ -12534,7 +12534,6 @@ MonoBehaviour:
   obstacleMask:
     serializedVersion: 2
     m_Bits: 256
-  target: {fileID: 44535797}
   eyeHeight: 1.6
   targetHeight: 1
   viewRange: 20

@@ -157,6 +157,5 @@ public class PlayerAnimator : MonoBehaviour
 
     public void OnAttackHit()
     {
-        Debug.Log("Attack hit");
     }
 }

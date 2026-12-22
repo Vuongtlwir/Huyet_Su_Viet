@@ -760,11 +760,5 @@ namespace BossAI.Boss
         {
             ApplyStun();
         }
-
-        [ContextMenu("Log Current State")]
-        private void LogCurrentState()
-        {
-            Debug.Log(CurrentStateName);
-        }
     }
 }

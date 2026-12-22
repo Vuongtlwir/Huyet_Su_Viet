@@ -62,11 +62,6 @@ public class GameManager : MonoBehaviour
 
         if (winMenuButton != null)
             winMenuButton.onClick.AddListener(GoToMenu);
-
-        Debug.Log("[GameManager] player=" + (playerHealth != null) +
-                  " boss=" + (boss != null) +
-                  " panel=" + (gameOverPanel != null) +
-                  " win=" + (winPanel != null));
     }
 
     private static CanvasGroup PreparePanel(GameObject panel, bool visible)
@@ -155,8 +150,6 @@ public class GameManager : MonoBehaviour
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
 
-        Debug.Log("[GameManager] Game over");
-
         EventBus.Publish(new BossFightEndedEvent
         {
             time = Time.time,
@@ -179,8 +172,6 @@ public class GameManager : MonoBehaviour
         Time.timeScale = 0f;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
-
-        Debug.Log("[GameManager] Victory");
 
         EventBus.Publish(new BossFightEndedEvent
         {
@@ -229,7 +220,6 @@ public class GameManager : MonoBehaviour
             line += " tier=" + boss.ActiveTier + " tierSource=" + boss.TierSource +
                     " emaBefore=" + (boss.ScoreAtStart?.ToString("F4") ?? "none");
 
-        Debug.Log(line);
         AppendSessionLine(line);
     }
 
@@ -255,13 +245,10 @@ public class GameManager : MonoBehaviour
             File.WriteAllText(
                 sessionLogPath,
                 "# CombatSession " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + Environment.NewLine);
-
-            Debug.Log("[CombatRecord] session file: " + sessionLogPath);
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             sessionLogPath = null;
-            Debug.LogWarning("[CombatRecord] session log failed: " + ex.Message);
         }
     }
 
@@ -274,9 +261,8 @@ public class GameManager : MonoBehaviour
         {
             File.AppendAllText(sessionLogPath, line + Environment.NewLine);
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            Debug.LogWarning("[CombatRecord] session log failed: " + ex.Message);
             sessionLogPath = null;
         }
     }
